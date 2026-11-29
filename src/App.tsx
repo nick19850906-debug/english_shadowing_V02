@@ -115,11 +115,11 @@ export const App: React.FC = () => {
   const [shadowIndex, setShadowIndex] = useState<number>(0);
   const [shadowEval, setShadowEval] = useState<ShadowEvaluation | null>(null);
 
-  // 유튜브 탭 상태 (기본 사이먼 시넥 TED 프리셋 탑재)
-  const [ytVideoId, setYtVideoId] = useState<string>(YT_PRESETS.simon.videoId);
-  const [ytTitle, setYtTitle] = useState<string>(YT_PRESETS.simon.title);
-  const [ytChannel, setYtChannel] = useState<string>(YT_PRESETS.simon.channel);
-  const [ytSegments, setYtSegments] = useState<YoutubeSegment[]>(YT_PRESETS.simon.segments);
+  // 유튜브 탭 상태 (기본 FRIENDS 치즈케이크 100% 실제 자막 대본 탑재)
+  const [ytVideoId, setYtVideoId] = useState<string>(YT_PRESETS.friends.videoId);
+  const [ytTitle, setYtTitle] = useState<string>(YT_PRESETS.friends.title);
+  const [ytChannel, setYtChannel] = useState<string>(YT_PRESETS.friends.channel);
+  const [ytSegments, setYtSegments] = useState<YoutubeSegment[]>(YT_PRESETS.friends.segments);
   const [ytIdx, setYtIdx] = useState<number>(0);
   const [ytResults, setYtResults] = useState<Record<number, YoutubeSegmentResult>>({});
 

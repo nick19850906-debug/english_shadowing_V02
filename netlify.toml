@@ -1,7 +1,7 @@
 # Netlify 클라우드 배포 설정 파일 (netlify.toml)
 # [실생활 비유]
 # 다른 지역 사용자가 인터넷 주소(https://...)로 접속했을 때,
-# 화면 파일(dist)과 유튜브 자막 추출기·AI 보안 중계기(netlify/functions)를 자동으로 연결해 주는 '매장 안내판'입니다.
+# 화면 파일(dist)과 유튜브 자막 추출기·AI 보안 중계기(netlify/functions)를 우선 연결해 주는 '매장 안내판'입니다.
 
 [build]
   command = "npm run build"
@@ -14,17 +14,19 @@
 [functions]
   node_bundler = "esbuild"
 
-# 1구역: 유튜브 실제 자막·번역 추출 서버리스 API 연결
+# 1구역: 유튜브 실제 자막·번역 추출 서버리스 API 최우선 강제 연결 (force = true 필수!)
 [[redirects]]
   from = "/api/youtube/extract"
   to = "/.netlify/functions/youtube-extract"
   status = 200
+  force = true
 
 # 2구역: Gemini AI 보안 키 프록시 연결
 [[redirects]]
   from = "/api/gemini"
   to = "/.netlify/functions/gemini-proxy"
   status = 200
+  force = true
 
 # 3구역: SPA 라우팅 보호 (새로고침 시 404 방지)
 [[redirects]]

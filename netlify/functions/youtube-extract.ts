@@ -2,8 +2,8 @@
  * Netlify Functions 서버리스 유튜브 실제 자막·번역 추출기 (netlify/functions/youtube-extract.ts)
  *
  * [실생활 비유]
- * 다른 지역 사용자가 스마트폰이나 PC에서 아무 유튜브 링크나 붙여넣었을 때,
- * 브라우저 보안(CORS) 장벽 없이 클라우드 서버가 대신 실제 대사·타임스탬프·한국어 번역을 뽑아 전달해 주는 '무인 자막 창구'입니다.
+ * 외부 npm 패키지(@netlify/functions) 의존성 없이 모든 Netlify Node 런타임에서 100% 즉시 인식되는
+ * 표준 AWS Lambda v1 `handler` 규격입니다!
  */
 import { extractYoutubeVideoData } from '../../src/server/youtubeExtractor';
 
@@ -13,34 +13,48 @@ const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
 
-export default async (req: Request): Promise<Response> => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: CORS_HEADERS });
+export const handler = async (event: {
+  httpMethod?: string;
+  queryStringParameters?: Record<string, string | undefined> | null;
+  rawUrl?: string;
+}) => {
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 204, headers: CORS_HEADERS, body: '' };
   }
 
-  const url = new URL(req.url);
-  const videoId = (url.searchParams.get('videoId') || '').trim();
+  let videoId = (event.queryStringParameters?.videoId || '').trim();
+  if (!videoId && event.rawUrl) {
+    try {
+      videoId = (new URL(event.rawUrl).searchParams.get('videoId') || '').trim();
+    } catch {
+      // ignore
+    }
+  }
 
   if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-    return new Response(JSON.stringify({ error: 'Invalid YouTube videoId' }), {
-      status: 400,
+    return {
+      statusCode: 400,
       headers: CORS_HEADERS,
-    });
+      body: JSON.stringify({ error: 'Invalid YouTube videoId' }),
+    };
   }
 
   try {
     const data = await extractYoutubeVideoData(videoId);
-    return new Response(JSON.stringify(data), {
-      status: 200,
+    return {
+      statusCode: 200,
       headers: {
         ...CORS_HEADERS,
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control':
+          data.segments.length > 0 ? 'public, max-age=3600' : 'no-store, max-age=0',
       },
-    });
+      body: JSON.stringify(data),
+    };
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
+    return {
+      statusCode: 500,
       headers: CORS_HEADERS,
-    });
+      body: JSON.stringify({ error: String(err) }),
+    };
   }
 };

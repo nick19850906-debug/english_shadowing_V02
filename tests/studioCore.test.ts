@@ -18,7 +18,11 @@ import {
 import { pcm16ToWavBlob } from '../src/services/ttsService';
 import { encodeDownsampledWav16k } from '../src/hooks/useDualStt';
 import { calculateSm2 } from '../src/services/fluentHarnessService';
-import { mergeCuesIntoSentences, parseTimedTextXml } from '../src/server/youtubeExtractor';
+import {
+  mergeCuesIntoSentences,
+  parseTimedTextXml,
+  parseWebVttToCues,
+} from '../src/server/youtubeExtractor';
 import { findActiveSegmentIndex } from '../src/hooks/useYoutubePlayer';
 import {
   analyzeOfflineRoleplayTurn,
@@ -138,6 +142,15 @@ describe('YouTube 유틸리티 — 링크 ID 추출 & 타임스탬프 자막 분
     expect(findActiveSegmentIndex(segs, 7.4, 0.5)).toBe(1);
     // 8.75초(세 번째 문장 9.20초보다 0.45초 전)에 이미 3번째 문장(index=2)으로 반박자 먼저 전환!
     expect(findActiveSegmentIndex(segs, 8.75, 0.5)).toBe(2);
+  });
+
+  it('클라우드 우회용 롤링 WebVTT(<00:00:04.880><c> 단어 태그)에서 중복 줄을 제거하고 정밀 문장으로 조립한다', () => {
+    const rollingVtt = `WEBVTT\nKind: captions\nLanguage: en\n\n00:00:03.919 --> 00:00:04.390\nHi.\n\n00:00:04.390 --> 00:00:04.400\nHi.\n \n\n00:00:04.400 --> 00:00:06.630\nHi.\n&gt;&gt; Hey.<00:00:04.880><c> You</c><00:00:05.040><c> have</c><00:00:05.200><c> got</c><00:00:05.440><c> to</c><00:00:05.680><c> try</c><00:00:06.319><c> this</c>\n\n00:00:06.640 --> 00:00:07.349\n&gt;&gt; Hey. You have got to try this\ncheesecake.\n`;
+    const vttCues = parseWebVttToCues(rollingVtt);
+    const merged = mergeCuesIntoSentences(vttCues);
+    expect(merged[0].en).toBe('Hi.');
+    expect(merged[1].en).toBe('Hey. You have got to try this cheesecake.');
+    expect(merged[1].startSec).toBe(4.4);
   });
 
   it('타임스탬프가 포함된 자막 텍스트를 시작/종료 초와 청크로 자동 분할한다', () => {

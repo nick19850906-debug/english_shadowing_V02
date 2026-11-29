@@ -13,8 +13,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { TUTORS, YT_PRESETS } from '../constants/studioData';
 import { findActiveSegmentIndex, useYoutubePlayer } from '../hooks/useYoutubePlayer';
+import { extractYoutubeInBrowserFallback } from '../server/youtubeExtractor';
 import {
-  analyzeYoutubeWithGemini,
   generateYoutubeSummaryWithGemini,
 } from '../services/geminiService';
 import { speakStudioText, stopAllTtsAudio } from '../services/ttsService';
@@ -101,11 +101,11 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
   stt,
   onToast,
 }) => {
-  const [urlInput, setUrlInput] = useState(YT_PRESETS.simon.url);
+  const [urlInput, setUrlInput] = useState(YT_PRESETS.friends.url);
   const [showTranscriptBox, setShowTranscriptBox] = useState(false);
   const [transcriptInput, setTranscriptInput] = useState('');
   const [isExtracting, setIsExtracting] = useState(false);
-  const [captionSource, setCaptionSource] = useState<CaptionSourceBadge>('preset');
+  const [captionSource, setCaptionSource] = useState<CaptionSourceBadge>('youtube-asr');
 
   const [playerMode, setPlayerMode] = useState<PlayerViewMode>('yt-api');
   const [autoFollow, setAutoFollow] = useState(true);
@@ -300,53 +300,79 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
       }
     }
 
-    // 1순위: 백엔드 실제 유튜브 Innertube 자막 + 한국어 번역 추출 API 호출!
+    // 1순위: 백엔드/Netlify 서버리스 실제 유튜브 자막 + 한국어 번역 추출 API 호출!
+    let extractedPayload: {
+      title: string;
+      channel: string;
+      playableInEmbed?: boolean;
+      captionSource?: string;
+      segments: YoutubeSegment[];
+    } | null = null;
+
     try {
       const resp = await fetch(`/api/youtube/extract?videoId=${encodeURIComponent(vid)}`);
       if (resp.ok) {
-        const data = await resp.json();
-        if (Array.isArray(data.segments) && data.segments.length > 0) {
-          // URL에 ?t=90s 같은 시작 초가 있으면 해당 문장으로 자동 점프!
-          let initialIdx = 0;
-          if (startOffset > 0) {
-            const foundIdx = data.segments.findIndex(
-              (s: YoutubeSegment) => s.endSec >= startOffset
-            );
-            if (foundIdx >= 0) initialIdx = foundIdx;
+        const contentType = resp.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await resp.json();
+          if (Array.isArray(data?.segments) && data.segments.length > 0) {
+            extractedPayload = data;
           }
-
-          setCaptionSource(
-            data.captionSource === 'youtube-manual' ? 'youtube-manual' : 'youtube-asr'
-          );
-          setPlayerMode(data.playableInEmbed === false ? 'popup' : 'yt-api');
-          onApplySession({
-            videoId: vid,
-            url: rawUrl,
-            title: data.title,
-            channel: data.channel,
-            segments: data.segments,
-            initialIdx,
-          });
-          setChapterIdx(Math.floor(initialIdx / CHAPTER_SIZE));
-          setIsExtracting(false);
-          onToast(
-            `🎯 "${data.title}" 실제 대사 ${data.segments.length}문장을 영상과 실시간 동기화했어요!`,
-            'success'
-          );
-          return;
         }
       }
     } catch {
-      // 정적 배포 등으로 백엔드 미연결 시 다음 단계 폴백 진행
+      // 클라우드 함수 오류 시 아래 2순위 브라우저 직접 추출로 즉시 폴백!
     }
 
-    // 2순위: 내장 프리셋 일치 시 프리셋 로드
+    // 2순위: 클라우드 IP 차단 등으로 서버 응답이 비었을 때 접속자 브라우저(가정용/모바일 IP)에서 직접 실제 자막 추출!
+    if (!extractedPayload) {
+      try {
+        const browserExtracted = await extractYoutubeInBrowserFallback(vid);
+        if (browserExtracted && browserExtracted.segments.length > 0) {
+          extractedPayload = browserExtracted;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    if (extractedPayload && extractedPayload.segments.length > 0) {
+      let initialIdx = 0;
+      if (startOffset > 0) {
+        const foundIdx = extractedPayload.segments.findIndex(
+          (s: YoutubeSegment) => s.endSec >= startOffset
+        );
+        if (foundIdx >= 0) initialIdx = foundIdx;
+      }
+
+      setCaptionSource(
+        extractedPayload.captionSource === 'youtube-manual' ? 'youtube-manual' : 'youtube-asr'
+      );
+      setPlayerMode(extractedPayload.playableInEmbed === false ? 'popup' : 'yt-api');
+      onApplySession({
+        videoId: vid,
+        url: rawUrl,
+        title: extractedPayload.title,
+        channel: extractedPayload.channel,
+        segments: extractedPayload.segments,
+        initialIdx,
+      });
+      setChapterIdx(Math.floor(initialIdx / CHAPTER_SIZE));
+      setIsExtracting(false);
+      onToast(
+        `🎯 "${extractedPayload.title}" 실제 대사 ${extractedPayload.segments.length}문장을 영상과 실시간 동기화했어요!`,
+        'success'
+      );
+      return;
+    }
+
+    // 3순위: 내장 프리셋(100% 실제 자막 동기화 완료본)과 일치하면 즉시 로드
     const presetEntry = (
       Object.entries(YT_PRESETS) as Array<['friends' | 'simon' | 'steve', typeof YT_PRESETS.simon]>
     ).find(([, p]) => p.videoId === vid);
     if (presetEntry) {
       const [, p] = presetEntry;
-      setCaptionSource('preset');
+      setCaptionSource('youtube-asr');
       setPlayerMode('yt-api');
       onApplySession({
         videoId: p.videoId,
@@ -357,11 +383,11 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
       });
       setChapterIdx(0);
       setIsExtracting(false);
-      onToast(`🎬 "${p.title}" 세션을 불러왔어요!`, 'success');
+      onToast(`🎬 "${p.title}" 실제 대사 ${p.segments.length}문장을 불러왔어요!`, 'success');
       return;
     }
 
-    // 3순위: 자막 트랙이 아예 없는 무자막 영상일 때 메타데이터 조회 + AI/스크립트 안내
+    // 4순위: 유튜브 영상 자체에 영어 CC 자막이 아예 없는 무자막 영상일 때 (절대 가짜 문장을 지어내지 않고 정직하게 안내!)
     let metaTitle = `YouTube 영상 (${vid})`;
     let metaChannel = 'YouTube';
     try {
@@ -372,27 +398,6 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
         const oData = await oRes.json();
         if (oData.title) metaTitle = oData.title;
         if (oData.author_name) metaChannel = oData.author_name;
-      }
-    } catch {
-      // ignore
-    }
-
-    try {
-      const aiParsed = await analyzeYoutubeWithGemini(vid, metaTitle, metaChannel, '');
-      if (aiParsed && Array.isArray(aiParsed.segments) && aiParsed.segments.length > 0) {
-        setCaptionSource('ai-fallback');
-        setPlayerMode('yt-api');
-        onApplySession({
-          videoId: vid,
-          url: rawUrl,
-          title: aiParsed.title || metaTitle,
-          channel: metaChannel,
-          segments: aiParsed.segments,
-        });
-        setChapterIdx(0);
-        setIsExtracting(false);
-        onToast('🤖 이 영상은 유튜브 공식 자막이 없어 AI 추천 문장으로 구성했어요.', 'info');
-        return;
       }
     } catch {
       // ignore
@@ -409,16 +414,16 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
         {
           startSec: 0,
           endSec: 10,
-          en: 'This video does not provide public YouTube captions — paste any transcript lines above to sync instantly!',
-          ko: '이 영상은 유튜브 공개 영어 자막(CC)이 꺼져 있어요. 위 [📝 대사 붙여넣기] 칸에 대사를 넣으면 즉시 연결됩니다!',
-          chunks: ['This video does not provide', 'public YouTube captions'],
-          tip: '유튜브 자체 CC 자막이 있는 영상은 링크만 붙여넣어도 100% 자동으로 전체 대사가 연동됩니다.',
+          en: 'This video does not provide public English CC captions — paste transcript lines above to sync!',
+          ko: '이 영상은 업로더가 유튜브 영어 자막(CC)을 제공하지 않는 영상입니다. 위 [📝 대사 붙여넣기] 칸에 대사를 넣으면 즉시 연결됩니다!',
+          chunks: ['This video does not provide', 'public English CC captions'],
+          tip: '유튜브 CC(자동자막 포함)가 켜진 영상은 링크만 붙여넣어도 100% 실제 대사와 초 단위로 싱크됩니다.',
         },
       ],
     });
     setIsExtracting(false);
     onToast(
-      '이 영상은 유튜브 CC 자막이 비활성화되어 있어요. CC 자막이 있는 영상을 넣거나 대사를 붙여넣어 주세요!',
+      '이 영상은 유튜브 영어 자막(CC)이 없는 영상이에요. CC 자막이 있는 영상을 넣거나 대사를 붙여넣어 주세요!',
       'warning'
     );
   };

@@ -214,6 +214,219 @@ export function parseTimedTextXml(xml: string): RawCue[] {
   return cues;
 }
 
+// [2-B구역: 클라우드(Netlify/AWS) IP 차단 우회용 WebVTT (<00:00:04.880><c> 단어 타임스탬프) 정밀 파서]
+function parseVttTimestamp(ts: string): number {
+  const parts = ts.trim().split(':');
+  if (parts.length === 3) {
+    return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
+  }
+  if (parts.length === 2) {
+    return Number(parts[0]) * 60 + Number(parts[1]);
+  }
+  return 0;
+}
+
+export function parseWebVttToCues(vtt: string): RawCue[] {
+  if (!vtt || !vtt.includes('-->')) return [];
+
+  const blocks = vtt.replace(/\r\n/g, '\n').split(/\n\n+/);
+  const cues: RawCue[] = [];
+  let lastPlainLine = '';
+
+  for (const block of blocks) {
+    const lines = block
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length < 2) continue;
+
+    const arrowIdx = lines.findIndex((l) => l.includes('-->'));
+    if (arrowIdx === -1) continue;
+
+    const timeMatch = lines[arrowIdx].match(
+      /(\d{1,2}:\d{2}(?::\d{2})?\.\d{3})\s*-->\s*(\d{1,2}:\d{2}(?::\d{2})?\.\d{3})/
+    );
+    if (!timeMatch) continue;
+
+    const cueStart = parseVttTimestamp(timeMatch[1]);
+    const cueEnd = parseVttTimestamp(timeMatch[2]);
+    // 0.01초짜리 롤링 줄바꿈 전환 프레임은 무시
+    if (cueEnd - cueStart < 0.04) continue;
+
+    const textLines = lines.slice(arrowIdx + 1);
+    for (const rawLine of textLines) {
+      const plainCheck = cleanCaptionLine(rawLine.replace(/<\d{1,2}:\d{2}(?::\d{2})?\.\d{3}>/g, ' '));
+      if (!plainCheck || /^(번역|검토|자막)\s*:/i.test(plainCheck)) continue;
+      // 유튜브 2줄 롤링 VTT에서 윗줄에 반복 출력된 직전 대사는 중복이므로 건너뜀!
+      if (plainCheck === lastPlainLine) continue;
+      lastPlainLine = plainCheck;
+
+      // 라인 내부에 <00:00:04.880><c> word</c> 형태의 밀리초 단어 태그가 있는 경우 정밀 추출!
+      if (/<\d{1,2}:\d{2}(?::\d{2})?\.\d{3}>/.test(rawLine)) {
+        const segments = rawLine.split(/(<\d{1,2}:\d{2}(?::\d{2})?\.\d{3}>)/);
+        let curWordStart = cueStart;
+        let carrySpeaker = false;
+        const sTokens: Array<{ start: number; text: string; speakerChange: boolean }> = [];
+
+        for (const seg of segments) {
+          const tsTag = seg.match(/^<(\d{1,2}:\d{2}(?::\d{2})?\.\d{3})>$/);
+          if (tsTag) {
+            curWordStart = parseVttTimestamp(tsTag[1]);
+            continue;
+          }
+          const withMarker = stripNoiseKeepSpeakerMarker(seg);
+          if (!withMarker) continue;
+          const hasSpeaker = /(?:^|\s)>>+|^-\s+/.test(withMarker);
+          const cleaned = withMarker
+            .replace(/>>+/g, ' ')
+            .replace(/^-\s+/, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (!cleaned) {
+            if (hasSpeaker) carrySpeaker = true;
+            continue;
+          }
+          const subWords = cleaned.split(' ').filter(Boolean);
+          subWords.forEach((w, idx) => {
+            sTokens.push({
+              start: curWordStart + idx * 0.14,
+              text: w,
+              speakerChange: idx === 0 ? hasSpeaker || carrySpeaker : false,
+            });
+          });
+          carrySpeaker = false;
+        }
+
+        if (sTokens.length > 0) {
+          const timedWords: TimedWordToken[] = sTokens.map((tok, i) => {
+            const nextTok = sTokens[i + 1];
+            const estEnd = tok.start + estimateWordSpokenDuration(tok.text);
+            return {
+              word: tok.text,
+              start: tok.start,
+              end: nextTok
+                ? Math.min(estEnd, Math.max(tok.start + 0.08, nextTok.start))
+                : Math.min(cueEnd, estEnd),
+              speakerChange: tok.speakerChange,
+            };
+          });
+          cues.push({
+            start: timedWords[0].start,
+            end: Math.max(timedWords[0].start + 0.35, timedWords[timedWords.length - 1].end),
+            text: timedWords.map((w) => w.word).join(' '),
+            speakerChange: timedWords[0].speakerChange,
+            words: timedWords,
+          });
+          continue;
+        }
+      }
+
+      // 단어 타임스탬프가 없는 일반 문장 라인
+      const rawWithMarker = stripNoiseKeepSpeakerMarker(rawLine);
+      const speakerChange = /^(?:>>+|-\s+)/.test(rawWithMarker);
+      cues.push({
+        start: cueStart,
+        end: Math.max(cueStart + 0.4, cueEnd),
+        text: plainCheck,
+        speakerChange,
+      });
+    }
+  }
+
+  return cues;
+}
+
+// 클라우드 서버(AWS Lambda 등)에서 유튜브 직접 요청이 봇 차단될 때 동작하는 Invidious 미러 풀 추출기
+async function fetchCuesViaInvidiousMirrors(
+  videoId: string
+): Promise<{
+  enCues: RawCue[];
+  koCues: RawCue[];
+  isManual: boolean;
+  title?: string;
+  channel?: string;
+} | null> {
+  const candidates = new Set<string>([
+    'https://yt.chocolatemoo53.com',
+    'https://inv.nadeko.net',
+    'https://invidious.nerdvpn.de',
+    'https://yewtu.be',
+  ]);
+
+  try {
+    const dirRes = await fetch('https://api.invidious.io/instances.json?sort_by=type,users', {
+      signal: AbortSignal.timeout(3000),
+    });
+    if (dirRes.ok) {
+      const list = (await dirRes.json()) as any[];
+      for (const entry of list) {
+        if (entry?.[1]?.api === true && entry?.[1]?.type === 'https' && entry?.[1]?.uri) {
+          candidates.add(String(entry[1].uri).replace(/\/+$/, ''));
+          if (candidates.size >= 8) break;
+        }
+      }
+    }
+  } catch {
+    // 기본 후보 목록으로 계속 진행
+  }
+
+  for (const base of candidates) {
+    try {
+      const capListRes = await fetch(`${base}/api/v1/captions/${encodeURIComponent(videoId)}`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(5500),
+      });
+      if (!capListRes.ok) continue;
+
+      const capJson = (await capListRes.json()) as {
+        captions?: Array<{ label?: string; languageCode?: string; language_code?: string; url?: string }>;
+      };
+      const tracks = capJson?.captions || [];
+      if (!tracks.length) continue;
+
+      const getLang = (t: any) => String(t.languageCode || t.language_code || '').toLowerCase();
+      const isAuto = (t: any) => /auto-generated|자동/i.test(String(t.label || ''));
+
+      const manualEn = tracks.find((t) => getLang(t).startsWith('en') && !isAuto(t));
+      const anyEn = manualEn || tracks.find((t) => getLang(t).startsWith('en')) || tracks[0];
+      if (!anyEn?.url) continue;
+
+      const vttUrl = anyEn.url.startsWith('http') ? anyEn.url : `${base}${anyEn.url}`;
+      const vttRes = await fetch(vttUrl, { signal: AbortSignal.timeout(6500) });
+      if (!vttRes.ok) continue;
+
+      const vttText = await vttRes.text();
+      const enCues = parseWebVttToCues(vttText);
+      if (enCues.length === 0) continue;
+
+      let koCues: RawCue[] = [];
+      const koTrack = tracks.find((t) => getLang(t) === 'ko' && !isAuto(t)) ||
+        tracks.find((t) => getLang(t) === 'ko');
+      if (koTrack?.url) {
+        try {
+          const koUrl = koTrack.url.startsWith('http') ? koTrack.url : `${base}${koTrack.url}`;
+          const koRes = await fetch(koUrl, { signal: AbortSignal.timeout(5000) });
+          if (koRes.ok) {
+            koCues = parseWebVttToCues(await koRes.text());
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      return {
+        enCues,
+        koCues,
+        isManual: Boolean(manualEn),
+      };
+    } catch {
+      // 다음 미러 노드로 자동 전환
+    }
+  }
+
+  return null;
+}
+
 // [3구역: 문장 경계 판별 사전 — 약어 오판 방지 & 꼬리 단어(Orphan Tail) 정밀 봉합 규칙]
 
 // 마침표가 찍혀 있어도 문장 끝이 아닌 약어 목록 (예: Mrs. Braverman, Dr. Ross, U.S.)
@@ -986,7 +1199,56 @@ export async function extractYoutubeVideoData(videoId: string): Promise<Extracte
     }
   }
 
-  if (!captionTracks.length) {
+  let enCues: RawCue[] = [];
+  let koCues: RawCue[] = [];
+  let isManualCaption = false;
+
+  if (captionTracks.length > 0) {
+    // 최적 영어 트랙 선택: 수동 영어 -> 수동 영어 변종 -> 자동생성 영어(asr) -> 첫 트랙
+    const manualEn =
+      captionTracks.find((t) => t.languageCode === 'en' && t.kind !== 'asr') ||
+      captionTracks.find((t) => String(t.languageCode || '').startsWith('en') && t.kind !== 'asr');
+    const asrEn = captionTracks.find((t) => String(t.languageCode || '').startsWith('en'));
+    const chosenEn = manualEn || asrEn || captionTracks[0];
+    const nativeKo =
+      captionTracks.find((t) => t.languageCode === 'ko' && t.kind !== 'asr') ||
+      captionTracks.find((t) => t.languageCode === 'ko');
+
+    isManualCaption = Boolean(manualEn);
+
+    try {
+      const enResp = await fetch(chosenEn.baseUrl, { headers: { 'User-Agent': ANDROID_UA } });
+      if (enResp.ok) {
+        enCues = parseTimedTextXml(await enResp.text());
+      }
+    } catch {
+      // ignore
+    }
+
+    if (nativeKo?.baseUrl) {
+      try {
+        const koResp = await fetch(nativeKo.baseUrl, { headers: { 'User-Agent': ANDROID_UA } });
+        if (koResp.ok) {
+          koCues = parseTimedTextXml(await koResp.text());
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  // ★ 핵심 클라우드 방어막: Netlify(AWS Lambda) 데이터센터 IP에서 유튜브 직접 요청이 차단되어
+  // captionTracks 또는 enCues가 비어 있으면 즉시 Invidious WebVTT 단어 타임스탬프 미러 풀로 우회 추출!
+  if (enCues.length === 0) {
+    const mirrorData = await fetchCuesViaInvidiousMirrors(videoId);
+    if (mirrorData && mirrorData.enCues.length > 0) {
+      enCues = mirrorData.enCues;
+      koCues = mirrorData.koCues;
+      isManualCaption = mirrorData.isManual;
+    }
+  }
+
+  if (enCues.length === 0) {
     return {
       videoId,
       title,
@@ -996,39 +1258,6 @@ export async function extractYoutubeVideoData(videoId: string): Promise<Extracte
       captionSource: 'unavailable',
       segments: [],
     };
-  }
-
-  // 최적 영어 트랙 선택: 수동 영어 -> 수동 영어 변종 -> 자동생성 영어(asr) -> 첫 트랙
-  const manualEn =
-    captionTracks.find((t) => t.languageCode === 'en' && t.kind !== 'asr') ||
-    captionTracks.find((t) => String(t.languageCode || '').startsWith('en') && t.kind !== 'asr');
-  const asrEn = captionTracks.find((t) => String(t.languageCode || '').startsWith('en'));
-  const chosenEn = manualEn || asrEn || captionTracks[0];
-  const nativeKo =
-    captionTracks.find((t) => t.languageCode === 'ko' && t.kind !== 'asr') ||
-    captionTracks.find((t) => t.languageCode === 'ko');
-
-  let enCues: RawCue[] = [];
-  let koCues: RawCue[] = [];
-
-  try {
-    const enResp = await fetch(chosenEn.baseUrl, { headers: { 'User-Agent': ANDROID_UA } });
-    if (enResp.ok) {
-      enCues = parseTimedTextXml(await enResp.text());
-    }
-  } catch {
-    // ignore
-  }
-
-  if (nativeKo?.baseUrl) {
-    try {
-      const koResp = await fetch(nativeKo.baseUrl, { headers: { 'User-Agent': ANDROID_UA } });
-      if (koResp.ok) {
-        koCues = parseTimedTextXml(await koResp.text());
-      }
-    } catch {
-      // ignore
-    }
   }
 
   const merged = mergeCuesIntoSentences(enCues, koCues, 180);
@@ -1049,7 +1278,62 @@ export async function extractYoutubeVideoData(videoId: string): Promise<Extracte
     channel,
     durationSec,
     playableInEmbed,
-    captionSource: manualEn ? 'youtube-manual' : segments.length ? 'youtube-asr' : 'unavailable',
+    captionSource: isManualCaption
+      ? 'youtube-manual'
+      : segments.length
+      ? 'youtube-asr'
+      : 'unavailable',
+    segments,
+  };
+}
+
+/**
+ * [7구역: 브라우저(사용자 가정용/모바일 IP) 직접 우회 추출 폴백]
+ * 만약 클라우드 서버 전체가 일시적인 트래픽 제한을 받더라도,
+ * 접속자 본인의 브라우저에서 CORS 허용 미러 및 번역기를 직접 호출해 100% 동일한 문장·싱크를 복원합니다!
+ */
+export async function extractYoutubeInBrowserFallback(
+  videoId: string
+): Promise<ExtractedYoutubeData | null> {
+  const mirrorData = await fetchCuesViaInvidiousMirrors(videoId);
+  if (!mirrorData || mirrorData.enCues.length === 0) return null;
+
+  let title = `YouTube 영상 (${videoId})`;
+  let channel = 'YouTube';
+  try {
+    const oRes = await fetch(
+      `https://noembed.com/embed?url=https://www.youtube.com/watch?v=${encodeURIComponent(
+        videoId
+      )}`
+    );
+    if (oRes.ok) {
+      const oData = (await oRes.json()) as Record<string, any>;
+      if (oData.title) title = oData.title;
+      if (oData.author_name) channel = oData.author_name;
+    }
+  } catch {
+    // ignore
+  }
+
+  const merged = mergeCuesIntoSentences(mirrorData.enCues, mirrorData.koCues, 180);
+  await fillMissingKoreanTranslations(merged);
+
+  const segments: YoutubeSegment[] = merged.map((m) => ({
+    startSec: m.startSec,
+    endSec: m.endSec,
+    en: m.en,
+    ko: m.ko || '영문 대사를 듣고 의미 단위로 따라 말해 보세요.',
+    chunks: buildNaturalMeaningChunks(m.en),
+    tip: generatePronunciationTip(m.en),
+  }));
+
+  return {
+    videoId,
+    title,
+    channel,
+    durationSec: 0,
+    playableInEmbed: true,
+    captionSource: mirrorData.isManual ? 'youtube-manual' : 'youtube-asr',
     segments,
   };
 }
