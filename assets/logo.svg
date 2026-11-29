@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <!-- 10% outer safety margin (26px) on all sides for Antigravity square plugin cards -->
+  <defs>
+    <linearGradient id="bgGrad" x1="28" y1="28" x2="228" y2="228" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="sparkGrad" x1="150" y1="52" x2="206" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <rect x="28" y="28" width="200" height="200" rx="44" fill="url(#bgGrad)"/>
+  <!-- Speech bubble representing interactive language fluency -->
+  <path d="M68 82C68 70.954 76.954 62 88 62H168C179.046 62 188 70.954 188 82V142C188 153.046 179.046 162 168 162H118L86 188V162H88C76.954 162 68 153.046 68 142V82Z" fill="#FFFFFF"/>
+  <!-- Stylized 'F' + 'A' / book bars inside bubble -->
+  <rect x="94" y="88" width="56" height="12" rx="6" fill="#1E40AF"/>
+  <rect x="94" y="109" width="42" height="12" rx="6" fill="#0F766E"/>
+  <rect x="94" y="88" width="13" height="52" rx="6" fill="#1E40AF"/>
+  <!-- Rising SM-2 mastery star badge -->
+  <circle cx="182" cy="76" r="24" fill="#0F172A"/>
+  <path d="M182 58L186.9 69.6L199.5 70.8L190 79.1L192.8 91.4L182 84.9L171.2 91.4L174 79.1L164.5 70.8L177.1 69.6L182 58Z" fill="url(#sparkGrad)"/>
+</svg>

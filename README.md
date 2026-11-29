@@ -1,10 +1,12 @@
-# 🌍 Fluent
+# 🌍 Fluent (Antigravity Native Edition)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Claude Code](https://img.shields.io/badge/Powered%20by-Claude%20Code-blue)](https://code.claude.com)
+[![Google Antigravity](https://img.shields.io/badge/Converted%20for-Google%20Antigravity-2563EB)](./README_KR.md)
 
-**The AI Language Learning Kit for Claude Code and others**
+> 🇰🇷 **한국어 완벽 가이드 및 컨버전 상세 내역은 [README_KR.md](./README_KR.md) 를 확인하세요!**
 
-*A comprehensive set of rules, guidance, and intelligent tracking systems that transform Claude Code into your personal language tutor. Master any language through adaptive practice powered by proven cognitive science—spaced repetition, active recall, and progress tracking that learns from you.*
+**The AI English & Multi-Language Learning Harness — Converted Natively for Google Antigravity**
+
+*Originally built for Claude Code (`m98/fluent`), now fully re-architected for **Google Antigravity** with native `plugin.json`, JSON-contract lifecycle hooks (`hooks.json`), Antigravity tools (`ask_question`, `write_file`, `run_command`), Windows UTF-8 Python 3.12 compatibility, and Korean-learner English curricula.*
 
 https://github.com/user-attachments/assets/66d68aad-210a-452d-b405-b58c13f42f53
 

@@ -1,42 +1,25 @@
-# Personal learning data - DO NOT commit
-/data/*.json
-/data/*.json.backup-*
-/results/*.md
-# Except the README files which explain the structure
-!/data/README.md
-!/results/README.md
-
-# Personal writing/practice files
-myfile.txt
-
-# Backup files created by hooks
+# Learner personal data (excluded from VCS)
+data/*.json
+data/*.backup-*
+data/.backups/
+results/*.md
 .backups/
 
-# Keep directory structure but ignore contents
-!/data/.gitkeep
-!/results/.gitkeep
+# Node / Vite / Hybrid build outputs
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+.netlify/
+android/
+ios/
 
-# System files
-.DS_Store
-*.swp
-*.swo
-*~
+# Local environment secrets
+.env
+.env.local
+.env.*.local
 
-# IDE
-.vscode/
-.idea/
-*.sublime-*
-
-# Python bytecode
+# Python & IDE caches
 __pycache__/
-*.pyc
-
-# Logs
-*.log
-npm-debug.log*
-
-# Temp files
-.tmp/
-temp/
-*.json.tmp
-
+*.py[cod]
+.DS_Store

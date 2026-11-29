@@ -1,0 +1,50 @@
+{
+  "_comment": "Canonical UTF-8 payload for .agents/hooks/update-db.py --file <path>. Only session_id and date are required; all other fields are optional.",
+  "session_id": "session-005",
+  "date": "2026-11-28",
+  "duration_minutes": 20,
+  "command_used": "/fluent-learn",
+  "skills_practiced": ["vocabulary", "writing"],
+  "skill_scores": {
+    "vocabulary": { "exercises": 5, "correct": 4, "time_minutes": 10 },
+    "writing": { "exercises": 3, "correct": 3, "time_minutes": 10 }
+  },
+  "errors": [
+    {
+      "pattern_id": "preposition_discuss_about",
+      "category": "prepositions",
+      "subcategory": "transitive_verbs",
+      "your_answer": "We discussed about the project timeline.",
+      "correct_answer": "We discussed the project timeline.",
+      "context": "Business email writing",
+      "difficulty_score": 0.6,
+      "severity": "moderate",
+      "notes": "'discuss'는 타동사이므로 전치사 'about' 없이 바로 목적어를 씁니다."
+    }
+  ],
+  "new_vocabulary": [
+    {
+      "item_id": "vocab_call_it_a_day",
+      "item_type": "vocabulary",
+      "content": "call it a day",
+      "answer": "오늘 일과를 이만 마무리하다",
+      "category": "workplace_idioms",
+      "difficulty": "B1",
+      "initial_quality": 4,
+      "priority": "medium"
+    }
+  ],
+  "review_results": [
+    { "item_id": "vocab_follow_up", "quality": 4, "score": 9 },
+    { "item_id": "grammar_present_perfect_vs_past", "quality": 2, "score": 4 }
+  ],
+  "topics_covered": ["workplace_idioms", "transitive_verbs"],
+  "breakthroughs": ["Used polite request 'Could you please review this by Friday?' accurately"],
+  "focus_next_session": ["Present perfect (have p.p.) vs. simple past with time markers"],
+  "session_notes": "Strong vocabulary retention; review present perfect markers tomorrow.",
+  "achievements_earned": [],
+  "milestones": [
+    { "milestone": "Reached 50 English expressions tracked", "date": "2026-11-28" },
+    "Completed first Business English writing scenario"
+  ]
+}

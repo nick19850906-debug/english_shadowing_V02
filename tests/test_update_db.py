@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = REPO_ROOT / ".claude" / "hooks" / "update-db.py"
+SCRIPT = REPO_ROOT / ".agents" / "hooks" / "update-db.py"
 
 
 def make_fixtures(data_dir: Path):
@@ -526,6 +526,28 @@ class UpdateDbSmokeTest(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, msg=proc.stderr)
                 after = len(self._load("learner-profile.json").get("achievements", []))
                 self.assertEqual(after, before)
+
+
+    def test_payload_from_file_flag_utf8_korean(self):
+        """Antigravity Windows mode passes --file <utf8.json> to avoid PowerShell pipe encoding issues."""
+        payload = copy.deepcopy(SESSION_PAYLOAD)
+        payload["session_id"] = "session-401"
+        payload["session_notes"] = "비즈니스 영어 구동사(call it a day) 완벽 습득! 🔥"
+        payload_file = self.tmp / "session_payload.json"
+        payload_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT), "--file", str(payload_file)],
+            stdin=subprocess.DEVNULL,
+            cwd=str(self.tmp),
+            capture_output=True,
+        )
+        self.assertEqual(proc.returncode, 0,
+                         msg=f"stdout={proc.stdout!r} stderr={proc.stderr!r}")
+        with open(self.tmp / "data" / "session-log.json", encoding="utf-8") as f:
+            log = json.load(f)
+        self.assertEqual(log["sessions"][-1]["notes"], payload["session_notes"])
+        daily = self.tmp / "data" / ".backups"
+        self.assertTrue(daily.exists())
 
 
 if __name__ == "__main__":

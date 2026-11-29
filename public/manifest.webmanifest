@@ -1,0 +1,24 @@
+{
+  "name": "Fluent 영어스튜디오 (Warm v4)",
+  "short_name": "Fluent 스튜디오",
+  "description": "유튜브 링크만 넣으면 실제 영어·한국어 자막이 실시간 연동되는 AI 영어 섀도잉 & 회화 스튜디오",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFBF5",
+  "theme_color": "#F97316",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/fluent-studio-icon-preview.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Warm Studio v4 디자인 시스템 & 하이브리드 앱 글로벌 스타일
+   - 크림(#FFFBF5), 오트(#F7EFE5), 피치(#FFE8D6), 에스프레소(#2C221E), 코랄(#F97316)
+   ========================================================================== */
+
+:root {
+  --studio-cream: #FFFBF5;
+  --studio-oat: #F7EFE5;
+  --studio-peach: #FFE8D6;
+  --studio-espresso: #2C221E;
+  --studio-cocoa: #6E584F;
+  --studio-coral: #F97316;
+}
+
+html,
+body {
+  background-color: var(--studio-cream);
+  color: var(--studio-espresso);
+  font-family: 'Inter', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 따뜻한 햇살 3중 라디얼 그라데이션 배경 */
+.warm-sunlight-bg {
+  background-color: #FFFBF5;
+  background-image:
+    radial-gradient(at 8% 6%, rgba(255, 224, 190, 0.58) 0px, transparent 48%),
+    radial-gradient(at 92% 10%, rgba(254, 215, 215, 0.45) 0px, transparent 45%),
+    radial-gradient(at 50% 96%, rgba(254, 243, 199, 0.50) 0px, transparent 52%);
+}
+
+/* 부드러운 화이트 글래스모피즘 카드 */
+.studio-card {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(234, 195, 160, 0.45);
+  box-shadow: 0 10px 30px -12px rgba(160, 92, 48, 0.13);
+}
+
+/* 튜터 아바타 플로팅 & 마이크 녹음 펄스 링 */
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.avatar-float {
+  animation: gentleFloat 3.6s ease-in-out infinite;
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.recording-ring::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 3px solid #F43F5E;
+  animation: pulseRing 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeSlideUp 0.28s ease-out both;
+}
+
+/* 모션 민감 사용자를 위한 접근성 보호 규칙 (frontend-theme-polish 원칙 준수) */
+@media (prefers-reduced-motion: reduce) {
+  .avatar-float,
+  .recording-ring::after,
+  .animate-fade-in {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 16:9 유튜브 플레이어 높이 붕괴 방지 컨테이너 */
+.yt-aspect-box {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  height: 0;
+  overflow: hidden;
+}
+
+.yt-aspect-box > .yt-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.yt-aspect-box iframe,
+.yt-aspect-box video {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0;
+  display: block;
+}
+
+/* 하이브리드 모바일 Safe Area 여백 유틸리티 */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* 따뜻한 오트/앰버 톤 커스텀 스크롤바 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(247, 239, 229, 0.6);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(217, 155, 114, 0.55);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 119, 6, 0.75);
+}

@@ -1,0 +1,21 @@
+{
+  "name": "fluent",
+  "displayName": "Fluent — AI English & Language Tutor",
+  "version": "0.5.0-agy",
+  "description": "Personal AI English & multi-language learning harness for Antigravity. Powered by SM-2 spaced repetition, active recall, answer-leak guard hooks, and atomic tracking across 6 databases. Start with /fluent-setup, then practice with /fluent-learn, /fluent-vocab, /fluent-speaking, /fluent-writing, /fluent-reading, /fluent-review, and /fluent-progress.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "/fluent-setup 으로 내 영어 학습 목표와 현재 레벨 프로필 설정해줘",
+    "/fluent-learn 으로 오늘의 맞춤형 영어 실전 연습 세션 시작해줘",
+    "/fluent-progress 로 내 영어 학습 스트릭과 영역별 숙련도 통계 보여줘"
+  ],
+  "author": {
+    "name": "Mohammad Kermani (Antigravity conversion)",
+    "url": "https://github.com/m98/fluent"
+  },
+  "homepage": "https://github.com/m98/fluent",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/m98/fluent.git"
+  }
+}
