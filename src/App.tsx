@@ -9,7 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { BUILTIN_DECKS, STORAGE_KEY, TUTORS, YT_PRESETS } from './constants/studioData';
 import { FluentHarnessLab } from './components/FluentHarnessLab';
-import { HeaderNav } from './components/HeaderNav';
+import { HeaderNav, type FontScaleMode } from './components/HeaderNav';
 import { BackupModal, SettingsModal, ToastContainer, type ToastItem } from './components/Modals';
 import { RoleplayChat } from './components/RoleplayChat';
 import { ShadowingStudio } from './components/ShadowingStudio';
@@ -101,6 +101,15 @@ export const App: React.FC = () => {
   const initial = useMemo(() => loadInitialStudioState(), []);
 
   const [activeTab, setActiveTab] = useState<MainTabId>('shadow');
+  const [fontScale, setFontScale] = useState<FontScaleMode>(() => {
+    try {
+      const saved = localStorage.getItem('ag_senior_font_scale');
+      if (saved === 'normal' || saved === 'large' || saved === 'xlarge') return saved;
+    } catch {
+      // ignore
+    }
+    return 'large';
+  });
   const [tutorId, setTutorId] = useState<TutorId>(initial.tutorId);
   const [ttsMode, setTtsMode] = useState<TtsMode>('hd');
   const [sttMode, setSttMode] = useState<SttEngineMode>('wav');
@@ -145,10 +154,14 @@ export const App: React.FC = () => {
     []
   );
 
-  // API 키 런타임 반영 & localStorage 상태 영속화
+  // API 키 및 중장년 시력보호 글자 배율 런타임 반영
   useEffect(() => {
     setRuntimeCustomApiKey(customApiKey);
   }, [customApiKey]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-font-scale', fontScale);
+  }, [fontScale]);
 
   useEffect(() => {
     try {
@@ -396,18 +409,31 @@ export const App: React.FC = () => {
             const next = prev === 'hd' ? 'fast' : 'hd';
             showToast(
               next === 'hd'
-                ? 'Gemini HD 원어민 음성으로 전환했어요.'
-                : '브라우저 초고속 음성(0ms)으로 전환했어요.',
+                ? 'AI 성우 고음질 음성으로 전환했어요.'
+                : '기기 내장 빠른 음성으로 전환했어요.',
               'info'
             );
             return next;
           });
         }}
+        fontScale={fontScale}
+        onChangeFontScale={(nextScale) => {
+          setFontScale(nextScale);
+          try {
+            localStorage.setItem('ag_senior_font_scale', nextScale);
+          } catch {
+            // ignore
+          }
+          document.documentElement.setAttribute('data-font-scale', nextScale);
+          const label =
+            nextScale === 'xlarge' ? '특대(돋보기 모드)' : nextScale === 'large' ? '크게(권장)' : '보통';
+          showToast(`🔍 화면 글자 크기를 '${label}'로 변경했어요.`, 'info');
+        }}
         onOpenBackupModal={() => setBackupOpen(true)}
         onOpenSettingsModal={() => setSettingsOpen(true)}
       />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-24 sm:pb-10 space-y-6">
         {activeTab === 'shadow' && (
           <ShadowingStudio
             isActive={activeTab === 'shadow'}

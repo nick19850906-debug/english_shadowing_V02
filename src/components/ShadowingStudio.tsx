@@ -463,8 +463,8 @@ export const ShadowingStudio: React.FC<ShadowingStudioProps> = ({
               </div>
             </div>
 
-            {/* 타겟 문장 카드 (단어 클릭 발음/저장 + 블라인드 지원) */}
-            <div className="rounded-2xl bg-gradient-to-br from-cream to-orange-50/70 border border-orange-200/70 p-5 sm:p-6 space-y-3">
+            {/* 타겟 문장 카드 (큰 글씨 영어·한국어 박스 분리 + 단어 클릭 발음/저장) */}
+            <div className="rounded-2xl bg-gradient-to-br from-cream to-orange-50/70 border-2 border-orange-200/90 p-5 sm:p-7 space-y-4">
               <WordHighlightText
                 targetSentence={currentSent.en}
                 spokenText={lastEval?.transcript || ''}
@@ -477,32 +477,36 @@ export const ShadowingStudio: React.FC<ShadowingStudioProps> = ({
                   })
                 }
                 onSaveWordToSm2={onSaveWordToSm2}
-                className="text-xl sm:text-2xl font-extrabold leading-relaxed text-espresso tracking-tight break-words"
+                className="text-2xl sm:text-3xl font-extrabold leading-relaxed text-espresso tracking-normal break-words"
               />
               {visibility !== 'hide-ko' && (
-                <p className="text-sm text-cocoa font-medium">{currentSent.ko}</p>
+                <p className="text-base sm:text-lg text-espresso/95 font-bold bg-white/90 rounded-2xl px-4 py-3 border border-orange-200/80 leading-relaxed">
+                  🇰🇷 {currentSent.ko}
+                </p>
               )}
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 border border-orange-200/70 text-xs text-orange-800 font-semibold">
+              <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50/90 border border-amber-200 text-sm text-amber-950 font-bold leading-relaxed">
                 💡 {currentSent.tip}
               </div>
             </div>
 
             {/* 의미 단위 청크 개별 듣기 */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-cocoa">
-                  🧩 의미 단위 끊어 듣기 (클릭하면 해당 부분만 재생)
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-sm font-extrabold text-espresso">
+                  🧩 의미 단위로 끊어 듣기 (누르면 그 부분만 천천히 들려줍니다)
                 </span>
-                <span className="text-[11px] text-cocoa/75">단어를 클릭하면 개별 발음도 들려요</span>
+                <span className="text-xs font-semibold text-cocoa">
+                  위 영어 단어를 직접 눌러도 발음이 나옵니다
+                </span>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2.5">
                 {(currentSent.chunks?.length ? currentSent.chunks : [currentSent.en]).map(
                   (chunk, idx) => (
                     <button
                       key={`${idx}-${chunk}`}
                       type="button"
                       onClick={() => playChunk(chunk)}
-                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-xs font-bold text-espresso shadow-sm transition active:scale-95"
+                      className="px-4 py-2.5 rounded-2xl bg-white hover:bg-orange-50 border-2 border-orange-200 text-sm sm:text-base font-extrabold text-espresso shadow-sm transition active:scale-95"
                     >
                       🔊 {chunk}
                     </button>
@@ -512,48 +516,48 @@ export const ShadowingStudio: React.FC<ShadowingStudioProps> = ({
             </div>
 
             {/* 재생 & A/B 연속 비교 컨트롤 바 */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-orange-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-orange-200/70">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={playNativeSentence}
-                  className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white text-xs sm:text-sm font-extrabold shadow-warm transition active:scale-95 inline-flex items-center gap-1.5"
+                  className="px-5 py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white text-sm sm:text-base font-extrabold shadow-warm transition active:scale-95 inline-flex items-center justify-center gap-1.5"
                 >
                   <span>▶</span>
-                  <span>원어민 듣기</span>
+                  <span>원어민 발음 듣기</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setLoop((v) => !v)}
                   className={
                     loop
-                      ? 'px-3 py-2.5 rounded-2xl bg-orange-100 border border-orange-300 text-xs font-extrabold text-orange-800 transition'
-                      : 'px-3 py-2.5 rounded-2xl bg-oat hover:bg-peach border border-orange-200/80 text-xs font-bold text-espresso transition'
+                      ? 'px-4 py-3 rounded-2xl bg-orange-100 border-2 border-orange-400 text-sm font-extrabold text-orange-900 transition'
+                      : 'px-4 py-3 rounded-2xl bg-oat hover:bg-peach border border-orange-300/80 text-sm font-extrabold text-espresso transition'
                   }
                 >
-                  {loop ? '🔁 반복 켜짐' : '🔁 반복'}
+                  {loop ? '🔁 반복 켜짐' : '🔁 반복 듣기'}
                 </button>
                 <button
                   type="button"
                   disabled={!stt.userAudioUrls.shadow}
                   onClick={() => void stt.playMyRecording('shadow')}
-                  className="px-3 py-2.5 rounded-2xl bg-white border border-orange-200 text-xs font-bold text-cocoa disabled:opacity-40 hover:bg-orange-50 transition"
+                  className="px-4 py-3 rounded-2xl bg-white border border-orange-300 text-sm font-extrabold text-espresso disabled:opacity-40 hover:bg-orange-50 transition"
                 >
-                  🎧 내 발음
+                  🎧 내 목소리
                 </button>
                 <button
                   type="button"
                   disabled={!stt.userAudioUrls.shadow}
                   onClick={playAbCompare}
-                  className="px-3 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-extrabold text-emerald-800 disabled:opacity-40 transition"
+                  className="px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-sm font-extrabold text-emerald-900 disabled:opacity-40 transition"
                   title="원어민 문장을 먼저 들려준 뒤 바로 이어서 내 녹음을 재생합니다"
                 >
-                  🔄 A/B 연속 비교
+                  🔄 연속 비교듣기
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="flex items-center bg-oat p-1 rounded-xl border border-orange-200/70">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center bg-oat p-1 rounded-xl border border-orange-300/80">
                   {[0.75, 1.0, 1.2].map((sp) => (
                     <button
                       key={sp}
@@ -561,24 +565,24 @@ export const ShadowingStudio: React.FC<ShadowingStudioProps> = ({
                       onClick={() => setSpeed(sp)}
                       className={
                         speed === sp
-                          ? 'px-2 py-1 rounded-lg text-[11px] font-extrabold bg-white text-orange-700 shadow-sm'
-                          : 'px-2 py-1 rounded-lg text-[11px] font-bold text-cocoa'
+                          ? 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-orange-800 shadow-sm'
+                          : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-espresso'
                       }
                     >
-                      {sp.toFixed(sp === 1 ? 1 : sp === 1.2 ? 1 : 2)}x
+                      {sp === 0.75 ? '천천히(0.75x)' : sp === 1.0 ? '보통(1.0x)' : '빠르게(1.2x)'}
                     </button>
                   ))}
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
                       stopAllTtsAudio();
                       onMoveSentence(-1);
                     }}
-                    className="w-9 h-9 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-espresso font-bold transition"
+                    className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-300 text-sm text-espresso font-extrabold transition"
                   >
-                    ◀
+                    ◀ 이전
                   </button>
                   <button
                     type="button"
@@ -586,9 +590,9 @@ export const ShadowingStudio: React.FC<ShadowingStudioProps> = ({
                       stopAllTtsAudio();
                       onMoveSentence(1);
                     }}
-                    className="w-9 h-9 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-espresso font-bold transition"
+                    className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-300 text-sm text-espresso font-extrabold transition"
                   >
-                    ▶
+                    다음 ▶
                   </button>
                 </div>
               </div>

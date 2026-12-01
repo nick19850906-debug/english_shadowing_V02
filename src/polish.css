@@ -1,0 +1,118 @@
+/* ==========================================================================
+   중장년·시니어 시력 보호 및 고가독성 테마 오버라이드 (src/polish.css)
+   - frontend-theme-polish 원칙 준수: 기존 index.css를 해치지 않고 가장 마지막에 로드
+   - 1) 기본 글자 크기를 '크게(large, 18px 루트)'로 상향 및 3단계(보통/크게/특대) 즉시 전환
+   - 2) 깨알 같은 미세 글씨(9px~12px) 하한선 강제 상향으로 돋보기 없이도 선명한 한글 획 확보
+   - 3) 눈부심 없는 따뜻한 미색 종이 배경(#FFFBF5) 위 고대비 잉크(#1F1714 / #4A3831) 명암비 강화
+   - 4) 큼직한 스크롤바(10px), 또렷한 입력창 테두리, 모션 민감 접근성 보호
+   ========================================================================== */
+
+:root {
+  --studio-espresso: #1F1714;
+  --studio-cocoa: #4A3831;
+}
+
+/* 3단계 글로벌 글자 크기 배율 (기본값: large = 18px) */
+html[data-font-scale='normal'] {
+  font-size: 16.5px;
+}
+
+html,
+html[data-font-scale='large'] {
+  font-size: 18px;
+}
+
+html[data-font-scale='xlarge'] {
+  font-size: 20px;
+}
+
+body {
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+
+/* 고정 픽셀(9px~11px) 및 초소형 text-xs 클래스의 최소 글자 크기 보장 (노안 피로 원천 차단) */
+.text-\[9px\],
+.text-\[10px\] {
+  font-size: 0.82rem !important;
+  line-height: 1.45 !important;
+}
+
+.text-\[11px\] {
+  font-size: 0.86rem !important;
+  line-height: 1.5 !important;
+}
+
+.text-xs {
+  font-size: 0.88rem !important;
+  line-height: 1.55 !important;
+}
+
+.text-sm {
+  font-size: 0.96rem !important;
+  line-height: 1.62 !important;
+}
+
+/* 흐릿한 반투명 보조 텍스트 및 입력창 안내문(Placeholder) 명암비 보강 */
+.text-cocoa\/50,
+.text-cocoa\/55,
+.text-cocoa\/60,
+.text-cocoa\/70,
+.text-cocoa\/75,
+.text-cocoa\/80 {
+  color: rgba(74, 56, 49, 0.88) !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(74, 56, 49, 0.72) !important;
+  font-weight: 500;
+}
+
+/* 카드 및 입력창 경계선 선명화 */
+.studio-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1.5px solid rgba(224, 168, 120, 0.65);
+}
+
+input[type='text'],
+input[type='search'],
+input[type='password'],
+textarea,
+select {
+  min-height: 2.75rem;
+  border-width: 1.5px;
+}
+
+/* 키보드 및 터치 포커스 링 시인성 강화 */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #F97316;
+  outline-offset: 2px;
+}
+
+/* 중장년 마우스 사용자도 쉽게 잡고 끌 수 있는 넉넉한 10px 스크롤바 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(180, 110, 68, 0.65);
+  border-radius: 999px;
+}
+
+/* 모션 민감 사용자 접근성 보호 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

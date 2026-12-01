@@ -905,16 +905,16 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    {/* ⚡ 자막 반박자(+0.5초) 선행 싱크 미세조절 컨트롤 */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {/* ⚡ 자막 반박자(+0.5초) 선행 싱크 미세조절 컨트롤 (큼직한 터치 버튼) */}
                     <div
-                      className="flex items-center gap-0.5 bg-white px-1.5 py-1 rounded-xl border border-orange-200 text-[11px]"
+                      className="flex items-center gap-1 bg-white px-2 py-1 rounded-xl border border-orange-300 text-xs"
                       title="원어민 음성보다 자막을 얼마나 먼저 빠릿하게 점등할지 조절합니다 (+0.5초 기본 = 반박자 빠르게 반응)"
                     >
                       <button
                         type="button"
                         onClick={() => updateSyncLead(syncLeadSec - 0.1)}
-                        className="w-5 h-5 rounded-md hover:bg-orange-100 font-extrabold text-cocoa transition"
+                        className="w-7 h-7 rounded-lg bg-oat hover:bg-peach font-extrabold text-espresso transition"
                         aria-label="자막 반응 0.1초 늦추기"
                       >
                         −
@@ -922,7 +922,7 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                       <button
                         type="button"
                         onClick={() => updateSyncLead(0.5)}
-                        className="px-1 font-extrabold text-orange-700 whitespace-nowrap"
+                        className="px-1.5 font-extrabold text-orange-700 whitespace-nowrap"
                         title="클릭 시 +0.5초(반박자 선행 기본값)로 복원"
                       >
                         ⚡싱크 {syncLeadSec >= 0 ? `+${syncLeadSec.toFixed(1)}s` : `${syncLeadSec.toFixed(1)}s`}
@@ -930,7 +930,7 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                       <button
                         type="button"
                         onClick={() => updateSyncLead(syncLeadSec + 0.1)}
-                        className="w-5 h-5 rounded-md hover:bg-orange-100 font-extrabold text-cocoa transition"
+                        className="w-7 h-7 rounded-lg bg-oat hover:bg-peach font-extrabold text-espresso transition"
                         aria-label="자막 반응 0.1초 빠르게"
                       >
                         +
@@ -941,11 +941,11 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                       onClick={() =>
                         playerMode === 'popup' ? setPlayerMode('yt-api') : openPopupAtCurrent(true)
                       }
-                      className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-[11px] font-bold text-cocoa transition"
+                      className="px-3 py-1.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-300 text-xs font-extrabold text-espresso transition"
                     >
                       {playerMode === 'popup' ? '📺 임베드 복귀' : '🪟 팝업모드'}
                     </button>
-                    <label className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-[11px] font-bold text-cocoa cursor-pointer transition">
+                    <label className="px-3 py-1.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-300 text-xs font-extrabold text-espresso cursor-pointer transition">
                       📁 로컬파일
                       <input
                         type="file"
@@ -965,10 +965,10 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                   </div>
                 </div>
 
-                {/* 현재 문장 카드 (진행 게이지 + 블라인드 모드 + 단어 클릭 발음 + 배속 동기화) */}
-                <div className="rounded-2xl bg-gradient-to-br from-cream to-orange-50/70 border border-orange-200/80 p-4 sm:p-5 space-y-3">
+                {/* 현재 문장 카드 (큰 글씨 영문·한글 박스 + 진행 게이지 + 배속 동기화) */}
+                <div className="rounded-2xl bg-gradient-to-br from-cream to-orange-50/70 border-2 border-orange-200/90 p-5 sm:p-6 space-y-4">
                   {/* 문장 구간 실시간 진행 바 (75ms 초고속 반응) */}
-                  <div className="h-1.5 rounded-full bg-oat overflow-hidden">
+                  <div className="h-2 rounded-full bg-oat overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-orange-400 to-rose-500 transition-all duration-75"
                       style={{ width: `${segProgressPct}%` }}
@@ -976,17 +976,17 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <span className="px-2.5 py-1 rounded-lg bg-white border border-orange-200 text-[11px] font-extrabold text-orange-700">
+                    <div className="flex items-center gap-2">
+                      <span className="px-3 py-1 rounded-xl bg-white border border-orange-300 text-xs font-extrabold text-orange-800">
                         ⏱️ {formatSec(curSeg.startSec)} ~ {formatSec(curSeg.endSec)}
                       </span>
                       <button
                         type="button"
                         onClick={() => setBlindMode((v) => !v)}
-                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+                        className={`px-3 py-1 rounded-xl border text-xs font-extrabold transition ${
                           blindMode
                             ? 'bg-espresso text-white border-espresso'
-                            : 'bg-white text-cocoa border-orange-200 hover:bg-orange-50'
+                            : 'bg-white text-espresso border-orange-300 hover:bg-orange-50'
                         }`}
                       >
                         {blindMode ? '🙈 영문 가림 ON' : '👁️ 영문 가리기'}
@@ -994,7 +994,7 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                     </div>
 
                     {/* 실제 유튜브 영상 배속 제어 */}
-                    <div className="flex items-center bg-white/90 p-0.5 rounded-xl border border-orange-200/80">
+                    <div className="flex items-center bg-white/95 p-1 rounded-xl border border-orange-300/80">
                       {[0.5, 0.75, 1.0, 1.25].map((sp) => (
                         <button
                           key={sp}
@@ -1005,8 +1005,8 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                           }}
                           className={
                             playbackRate === sp
-                              ? 'px-2 py-1 rounded-lg text-[11px] font-extrabold bg-orange-100 text-orange-800'
-                              : 'px-2 py-1 rounded-lg text-[11px] font-semibold text-cocoa'
+                              ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-orange-100 text-orange-900'
+                              : 'px-2.5 py-1 rounded-lg text-xs font-bold text-espresso'
                           }
                         >
                           {sp}x
@@ -1027,17 +1027,19 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                       })
                     }
                     onSaveWordToSm2={onSaveWordToSm2}
-                    className="text-lg sm:text-xl font-extrabold text-espresso leading-relaxed"
+                    className="text-xl sm:text-2xl font-extrabold text-espresso leading-relaxed"
                   />
-                  <p className="text-xs sm:text-sm text-cocoa font-medium">{curSeg.ko}</p>
+                  <p className="text-base sm:text-lg text-espresso/95 font-bold bg-white/90 rounded-2xl px-4 py-3 border border-orange-200/80 leading-relaxed">
+                    🇰🇷 {curSeg.ko}
+                  </p>
                   {curSeg.tip && (
-                    <p className="text-[11px] text-orange-800 bg-white/80 rounded-xl px-3 py-1.5 border border-orange-200/70 font-semibold">
+                    <p className="text-sm text-amber-950 bg-amber-50/90 rounded-xl px-3.5 py-2.5 border border-amber-200 font-bold leading-relaxed">
                       💡 {curSeg.tip}
                     </p>
                   )}
 
                   {/* 의미 단위 청크 개별 듣기 */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex flex-wrap gap-2 pt-1">
                     {(curSeg.chunks?.length ? curSeg.chunks : splitSimpleChunks(curSeg.en)).map(
                       (chunk, i) => (
                         <button
@@ -1051,7 +1053,7 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                               mode: ttsMode,
                             });
                           }}
-                          className="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-[11px] font-bold text-espresso transition"
+                          className="px-3.5 py-2 rounded-2xl bg-white hover:bg-orange-50 border-2 border-orange-200 text-sm font-extrabold text-espresso transition"
                         >
                           🔊 {chunk}
                         </button>
@@ -1060,12 +1062,12 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                   </div>
 
                   {/* 하단 재생 액션 바 + 이전/다음 구간 점프 */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-orange-200/60">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-orange-200/70">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={playCurrentSegment}
-                        className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white text-xs font-extrabold shadow-sm transition active:scale-95"
+                        className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white text-sm font-extrabold shadow-sm transition active:scale-95"
                       >
                         ▶ 이 구간 영상 재생
                       </button>
@@ -1079,7 +1081,7 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                             mode: ttsMode,
                           });
                         }}
-                        className="px-3 py-2 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-xs font-bold text-orange-700 transition"
+                        className="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-orange-50 border border-orange-300 text-sm font-extrabold text-orange-800 transition"
                       >
                         🔊 AI 또렷한 발음
                       </button>
@@ -1087,13 +1089,13 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                         type="button"
                         disabled={!stt.userAudioUrls.youtube}
                         onClick={() => void stt.playMyRecording('youtube')}
-                        className="px-3 py-2 rounded-xl bg-white border border-orange-200 text-xs font-bold text-cocoa disabled:opacity-40 hover:bg-orange-50 transition"
+                        className="px-3.5 py-2.5 rounded-2xl bg-white border border-orange-300 text-sm font-extrabold text-espresso disabled:opacity-40 hover:bg-orange-50 transition"
                       >
-                        🎧 내 발음
+                        🎧 내 목소리
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -1102,7 +1104,7 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                             true
                           )
                         }
-                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-xs font-bold text-espresso"
+                        className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-300 text-sm font-extrabold text-espresso"
                       >
                         ◀ 이전
                       </button>
@@ -1111,7 +1113,7 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                         onClick={() =>
                           handleJumpToSegment((currentIdx + 1) % segments.length, true)
                         }
-                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-xs font-bold text-espresso"
+                        className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-orange-50 border border-orange-300 text-sm font-extrabold text-espresso"
                       >
                         다음 ▶
                       </button>
@@ -1275,10 +1277,10 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                   </div>
                 )}
 
-                {/* 분할 문장 리스트 (클릭 시 즉시 영상 해당 초 점프 재생 + 0.5초 반박자 선행 하이라이트!) */}
+                {/* 분할 문장 리스트 (큰 글씨 + 말줄임 없이 한국어 해석 전체 표시 + 뚜렷한 현재 문장 강조!) */}
                 <div
                   ref={scriptListRef}
-                  className="relative space-y-2 max-h-[420px] overflow-y-auto pr-1"
+                  className="relative space-y-2.5 max-h-[560px] overflow-y-auto pr-1.5"
                 >
                   {visibleSegments.map(({ seg, idx }) => {
                     const active = idx === currentIdx;
@@ -1289,38 +1291,42 @@ export const YoutubeShadowing: React.FC<YoutubeShadowingProps> = ({
                         ref={active ? activeItemBtnRef : undefined}
                         type="button"
                         onClick={() => handleJumpToSegment(idx, true)}
-                        className={`w-full text-left p-3 rounded-2xl border transition-all duration-75 ${
+                        className={`w-full text-left p-4 rounded-2xl border transition-all duration-75 ${
                           active
-                            ? 'bg-orange-50 border-orange-400 ring-2 ring-orange-300/60 shadow-sm'
-                            : 'bg-cream/80 hover:bg-white border-orange-100'
+                            ? 'bg-orange-50 border-orange-400 border-l-4 border-l-orange-600 ring-2 ring-orange-300/60 shadow-sm'
+                            : 'bg-cream/85 hover:bg-white border-orange-200/80'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
                           <span
-                            className={`text-[11px] font-extrabold ${
-                              active ? 'text-orange-700' : 'text-cocoa'
+                            className={`text-xs font-extrabold ${
+                              active ? 'text-orange-800' : 'text-cocoa'
                             }`}
                           >
-                            {active ? '▶ ' : ''}#{idx + 1} · {formatSec(seg.startSec)}~
-                            {formatSec(seg.endSec)}
+                            {active ? '🔊 현재 재생 · ' : ''}#{idx + 1} ({formatSec(seg.startSec)}~
+                            {formatSec(seg.endSec)})
                           </span>
                           {r ? (
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                              className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
                                 r.accuracy >= 80
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-100 text-amber-800'
+                                  ? 'bg-emerald-100 text-emerald-900'
+                                  : 'bg-amber-100 text-amber-900'
                               }`}
                             >
                               {r.accuracy}% 완료
                             </span>
                           ) : (
-                            <span className="text-[10px] font-bold text-cocoa/60">클릭 시 재생</span>
+                            <span className="text-xs font-bold text-cocoa">누르면 재생</span>
                           )}
                         </div>
-                        <p className="text-xs font-bold text-espresso line-clamp-2">{seg.en}</p>
+                        <p className="text-base font-extrabold text-espresso leading-snug">
+                          {seg.en}
+                        </p>
                         {seg.ko && (
-                          <p className="text-[11px] text-cocoa mt-0.5 line-clamp-1">{seg.ko}</p>
+                          <p className="text-sm font-semibold text-cocoa mt-1.5 leading-relaxed">
+                            {seg.ko}
+                          </p>
                         )}
                       </button>
                     );

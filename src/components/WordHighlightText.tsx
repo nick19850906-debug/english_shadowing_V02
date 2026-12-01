@@ -53,17 +53,18 @@ export const WordHighlightText: React.FC<WordHighlightTextProps> = ({
         }
       >
         {tokens.map((item, idx) => {
-          let styleCls = 'hover:bg-orange-100/80 rounded-lg px-0.5 transition cursor-pointer mr-1';
+          let styleCls =
+            'inline-block hover:bg-orange-100/90 rounded-lg px-1 py-0.5 transition cursor-pointer mr-1.5 mb-1';
           if (hasSpoken) {
             if (item.status === 'exact') {
               styleCls =
-                'inline-block px-1 py-0.5 rounded-lg bg-emerald-100/90 text-emerald-900 hover:bg-emerald-200/80 cursor-pointer mr-1 mb-0.5 transition';
+                'inline-block px-1.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-950 hover:bg-emerald-200 cursor-pointer mr-1.5 mb-1 transition';
             } else if (item.status === 'similar') {
               styleCls =
-                'inline-block px-1 py-0.5 rounded-lg bg-amber-100 text-amber-900 underline decoration-amber-400 decoration-2 hover:bg-amber-200/80 cursor-pointer mr-1 mb-0.5 transition';
+                'inline-block px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-950 underline decoration-amber-500 decoration-2 hover:bg-amber-200 cursor-pointer mr-1.5 mb-1 transition';
             } else {
               styleCls =
-                'inline-block px-1 py-0.5 rounded-lg bg-rose-100/90 text-rose-800 line-through decoration-rose-400 hover:bg-rose-200/80 cursor-pointer mr-1 mb-0.5 transition';
+                'inline-block px-1.5 py-0.5 rounded-lg bg-rose-100 text-rose-900 line-through decoration-rose-500 hover:bg-rose-200 cursor-pointer mr-1.5 mb-1 transition';
             }
           }
 
@@ -82,15 +83,15 @@ export const WordHighlightText: React.FC<WordHighlightTextProps> = ({
 
       {/* 클릭한 단어 미니 발음·단어장 액션 바 */}
       {selectedWord && (onSpeakWord || onSaveWordToSm2) && (
-        <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 border border-orange-200 shadow-sm text-xs animate-fade-in">
+        <div className="inline-flex flex-wrap items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-white border-2 border-orange-300 shadow-sm text-sm animate-fade-in">
           <span className="font-extrabold text-espresso">🔎 &ldquo;{selectedWord}&rdquo;</span>
           {onSpeakWord && (
             <button
               type="button"
               onClick={() => onSpeakWord(selectedWord)}
-              className="px-2 py-0.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold transition"
+              className="px-3 py-1 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-800 font-extrabold transition"
             >
-              🔊 발음 다시 듣기
+              🔊 단어 발음 듣기
             </button>
           )}
           {onSaveWordToSm2 && (
@@ -100,17 +101,17 @@ export const WordHighlightText: React.FC<WordHighlightTextProps> = ({
                 onSaveWordToSm2(selectedWord, targetSentence);
                 setSelectedWord(null);
               }}
-              className="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold transition"
+              className="px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold transition"
             >
-              + SM-2 단어장 담기
+              + 단어장에 저장
             </button>
           )}
           <button
             type="button"
             onClick={() => setSelectedWord(null)}
-            className="text-cocoa/60 hover:text-espresso font-bold px-1"
+            className="text-espresso/70 hover:text-espresso font-extrabold px-1.5"
           >
-            ✕
+            ✕ 닫기
           </button>
         </div>
       )}

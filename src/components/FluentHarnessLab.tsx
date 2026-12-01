@@ -464,10 +464,10 @@ export const FluentHarnessLab: React.FC<FluentHarnessLabProps> = ({
                     </span>
                   </div>
 
-                  <p className="text-xs font-bold text-cocoa pt-1">
-                    🔒 먼저 영어로 어떻게 말할지 떠올려 보세요 (Active Recall):
+                  <p className="text-sm font-extrabold text-cocoa pt-1">
+                    🔒 먼저 영어로 어떻게 말할지 떠올려 보세요:
                   </p>
-                  <p className="text-base sm:text-lg font-extrabold text-espresso leading-relaxed">
+                  <p className="text-xl sm:text-2xl font-extrabold text-espresso leading-relaxed">
                     {dueItem.content}
                   </p>
 
@@ -477,7 +477,7 @@ export const FluentHarnessLab: React.FC<FluentHarnessLabProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowTextHint((v) => !v)}
-                        className="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-50 border border-orange-200 text-[11px] font-bold text-amber-800 transition"
+                        className="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 border border-orange-300 text-xs font-extrabold text-amber-900 transition"
                       >
                         💡 단어 수·첫 단어 힌트
                       </button>
@@ -492,7 +492,7 @@ export const FluentHarnessLab: React.FC<FluentHarnessLabProps> = ({
                             mode: ttsMode,
                           });
                         }}
-                        className="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-50 border border-orange-200 text-[11px] font-bold text-orange-700 transition"
+                        className="px-3.5 py-2 rounded-xl bg-white hover:bg-orange-50 border border-orange-300 text-xs font-extrabold text-orange-800 transition"
                       >
                         🔊 앞부분 발음 힌트 듣기
                       </button>
@@ -502,7 +502,7 @@ export const FluentHarnessLab: React.FC<FluentHarnessLabProps> = ({
                           setLocalScore(2);
                           setRevealed(true);
                         }}
-                        className="px-2.5 py-1 rounded-xl bg-oat hover:bg-peach text-[11px] font-bold text-cocoa transition"
+                        className="px-3.5 py-2 rounded-xl bg-oat hover:bg-peach border border-orange-200 text-xs font-extrabold text-espresso transition"
                       >
                         👀 잘 모르겠어요 (정답 보기)
                       </button>
@@ -587,25 +587,25 @@ export const FluentHarnessLab: React.FC<FluentHarnessLabProps> = ({
                       <p className="text-[11px] font-bold text-cocoa">
                         체감 난이도를 누르면 SM-2 알고리즘이 다음 복습일을 예약합니다:
                       </p>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <button
                           type="button"
                           onClick={() => void handleCommitSm2Review(1)}
-                          className="py-2.5 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-extrabold text-rose-800 transition"
+                          className="py-3.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-sm font-extrabold text-rose-900 transition"
                         >
                           🔴 어려웠음 (내일 복습)
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleCommitSm2Review(3)}
-                          className="py-2.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-extrabold text-amber-800 transition"
+                          className="py-3.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-sm font-extrabold text-amber-950 transition"
                         >
                           🟡 적당함 ({calculateSm2(dueItem, 3).interval_days}일 후)
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleCommitSm2Review(5)}
-                          className="py-2.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-extrabold text-emerald-800 transition"
+                          className="py-3.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 text-sm font-extrabold text-emerald-900 transition"
                         >
                           🟢 완벽 인출! ({calculateSm2(dueItem, 5).interval_days}일 후)
                         </button>

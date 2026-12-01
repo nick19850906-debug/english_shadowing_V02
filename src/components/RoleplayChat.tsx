@@ -405,30 +405,30 @@ export const RoleplayChat: React.FC<RoleplayChatProps> = ({
 
         {/* 우측(8칸): 실시간 대화창 */}
         <div className="lg:col-span-8">
-          <div className="studio-card rounded-3xl p-4 sm:p-5 flex flex-col h-[590px]">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-orange-100">
-              <span className="px-2.5 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-extrabold">
+          <div className="studio-card rounded-3xl p-4 sm:p-6 flex flex-col h-[640px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-orange-200">
+              <span className="px-3 py-1 rounded-full bg-orange-100 text-orange-900 text-sm font-extrabold">
                 {scenario.badge}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setAutoSpeakReply((v) => !v)}
-                  className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold transition ${
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ${
                     autoSpeakReply
-                      ? 'bg-orange-50 border-orange-200 text-orange-800'
-                      : 'bg-white border-orange-100 text-cocoa'
+                      ? 'bg-orange-50 border-orange-300 text-orange-900'
+                      : 'bg-white border-orange-200 text-espresso'
                   }`}
                 >
-                  {autoSpeakReply ? '🔊 자동발음 ON' : '🔇 자동발음 OFF'}
+                  {autoSpeakReply ? '🔊 자동발음 켜짐' : '🔇 자동발음 꺼짐'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowKoTranslation((v) => !v)}
-                  className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold transition ${
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ${
                     showKoTranslation
-                      ? 'bg-amber-50 border-amber-200 text-amber-800'
-                      : 'bg-white border-orange-100 text-cocoa'
+                      ? 'bg-amber-50 border-amber-300 text-amber-950'
+                      : 'bg-white border-orange-200 text-espresso'
                   }`}
                 >
                   {showKoTranslation ? '🇰🇷 해석 표시' : '🙈 해석 숨김'}
@@ -436,20 +436,20 @@ export const RoleplayChat: React.FC<RoleplayChatProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
+            <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1.5">
               {messages.map((m) => {
                 if (m.role === 'ai') {
                   return (
-                    <div key={m.id} className="flex items-start gap-2.5 animate-fade-in">
+                    <div key={m.id} className="flex items-start gap-3 animate-fade-in">
                       <div
-                        className="w-9 h-9 rounded-xl bg-peach border border-orange-200 overflow-hidden shrink-0"
+                        className="w-11 h-11 rounded-2xl bg-peach border border-orange-300 overflow-hidden shrink-0"
                         dangerouslySetInnerHTML={{ __html: tutor.avatarSvg }}
                       />
-                      <div className="max-w-[82%] space-y-1">
-                        <div className="rounded-2xl rounded-tl-sm bg-cream border border-orange-200/80 px-4 py-3 text-sm text-espresso font-medium leading-relaxed">
+                      <div className="max-w-[85%] space-y-1.5">
+                        <div className="rounded-2xl rounded-tl-sm bg-cream border-2 border-orange-200/90 px-4 py-3.5 text-base text-espresso font-bold leading-relaxed">
                           {m.text}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 px-1">
+                        <div className="flex flex-wrap items-center gap-2.5 px-1">
                           <button
                             type="button"
                             onClick={() =>
@@ -459,12 +459,12 @@ export const RoleplayChat: React.FC<RoleplayChatProps> = ({
                                 mode: ttsMode,
                               })
                             }
-                            className="text-[11px] font-bold text-orange-700 hover:underline"
+                            className="text-xs font-extrabold text-orange-800 hover:underline"
                           >
                             🔊 다시 듣기
                           </button>
                           {showKoTranslation && m.ko && (
-                            <span className="text-[11px] text-cocoa/80">{m.ko}</span>
+                            <span className="text-sm font-semibold text-cocoa">{m.ko}</span>
                           )}
                         </div>
                       </div>
@@ -474,29 +474,29 @@ export const RoleplayChat: React.FC<RoleplayChatProps> = ({
 
                 const sev = m.correction ? SEVERITY_BADGE[m.correction.severity] : null;
                 return (
-                  <div key={m.id} className="flex flex-col items-end gap-1.5 animate-fade-in">
-                    <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-orange-500 to-amber-500 text-white px-4 py-3 text-sm font-semibold shadow-sm leading-relaxed">
+                  <div key={m.id} className="flex flex-col items-end gap-2 animate-fade-in">
+                    <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-orange-500 to-amber-500 text-white px-4 py-3.5 text-base font-bold shadow-sm leading-relaxed">
                       {m.text}
                     </div>
                     {m.correction && sev && (
-                      <div className="max-w-[86%] rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs space-y-1.5">
+                      <div className="max-w-[88%] rounded-2xl bg-emerald-50 border-2 border-emerald-200 px-4 py-3 text-sm space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-extrabold text-emerald-800">
+                          <p className="font-extrabold text-emerald-900">
                             ✨ 더 자연스러운 원어민 표현
                           </p>
-                          <div className="flex items-center gap-1">
-                            <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[10px] font-bold text-espresso">
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2.5 py-0.5 rounded-full bg-white border border-emerald-300 text-xs font-bold text-espresso">
                               {m.correction.category}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${sev.cls}`}
+                              className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold ${sev.cls}`}
                             >
                               {sev.emoji} {sev.label}
                             </span>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="font-bold text-espresso">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-base font-extrabold text-espresso">
                             &ldquo;{m.correction.better}&rdquo;
                           </p>
                           <button
@@ -508,12 +508,14 @@ export const RoleplayChat: React.FC<RoleplayChatProps> = ({
                                 mode: ttsMode,
                               })
                             }
-                            className="px-2 py-0.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-[11px] font-extrabold text-emerald-800 shrink-0"
+                            className="px-3 py-1 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-xs font-extrabold text-emerald-900 shrink-0"
                           >
                             🔊 교정문 듣기
                           </button>
                         </div>
-                        <p className="text-cocoa">{m.correction.reason}</p>
+                        <p className="text-sm font-semibold text-cocoa leading-relaxed">
+                          {m.correction.reason}
+                        </p>
                       </div>
                     )}
                   </div>
@@ -522,16 +524,16 @@ export const RoleplayChat: React.FC<RoleplayChatProps> = ({
               <div ref={chatEndRef} />
             </div>
 
-            <div className="flex flex-wrap gap-1.5 py-2 border-t border-orange-100">
-              <span className="text-[11px] font-bold text-cocoa self-center mr-1">
-                💡 추천 답변(클릭 시 입력):
+            <div className="flex flex-wrap gap-2 py-2.5 border-t border-orange-200/80">
+              <span className="text-xs font-extrabold text-espresso self-center mr-1">
+                💡 추천 대답(누르면 자동 입력):
               </span>
               {hints.map((h, i) => (
                 <button
                   key={`${i}-${h}`}
                   type="button"
                   onClick={() => setInputText(h)}
-                  className="px-2.5 py-1 rounded-xl bg-oat hover:bg-peach border border-orange-200/80 text-[11px] font-semibold text-espresso transition text-left"
+                  className="px-3.5 py-2 rounded-xl bg-oat hover:bg-peach border border-orange-300/80 text-sm font-bold text-espresso transition text-left"
                 >
                   {h}
                 </button>

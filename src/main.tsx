@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import './polish.css';
 
 // 하이브리드 앱(PWA) 서비스 워커 등록 (프로덕션 빌드 환경에서 오프라인 셸 활성화)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
