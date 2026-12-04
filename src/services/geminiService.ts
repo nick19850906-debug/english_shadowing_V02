@@ -5,7 +5,7 @@
  * 원어민 AI 선생님과 안전하게 통화하는 '보안 직통 전화기'입니다.
  * 1순위: 사용자가 설정 창에 입력한 개인 키 또는 .env의 import.meta.env.VITE_GEMINI_API_KEY 사용
  * 2순위: 클라이언트 키가 비어 있으면 /api/gemini 프록시(Vite 로컬 서버 또는 Netlify Functions)로 자동 중계!
- * 또한 통화가 일시적으로 혼잡할 때(429/5xx) 1초→2초→4초 간격으로 자동 재시도(Exponential Backoff)합니다.
+ * 또한 통화가 일시적으로 혼잡할 때(429/5xx) 지수 백오프(Exponential Backoff)로 자동 재시도합니다.
  */
 import type {
   ErrorCategory,
@@ -28,6 +28,20 @@ export function getEffectiveClientApiKey(): string {
 
 export function hasConfiguredEnvKey(): boolean {
   return Boolean((import.meta.env.VITE_GEMINI_API_KEY || '').trim());
+}
+
+/** 서버 측 Netlify Functions / Vite 프록시(/api/gemini) 키 연결 여부를 안전하게 확인 */
+export async function checkGeminiProxyConfigured(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/gemini', { method: 'GET' });
+    if (!res.ok) return false;
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return false;
+    const data = (await res.json()) as { configured?: boolean };
+    return Boolean(data?.configured);
+  } catch {
+    return false;
+  }
 }
 
 // [1구역: 지수 백오프 재시도 및 안전 JSON 파서]
@@ -195,11 +209,11 @@ export async function evaluateSpokenAudioWithGemini(
   };
 
   const prompt = `You are ${tutor.name} (${tutor.systemTone}).
-Listen carefully to this English learner shadowing the target sentence: "${targetSentence}".
-1. Transcribe EXACTLY what the learner actually pronounced (do NOT auto-correct missed words).
-2. Rate their intonation, stress, linking, and fluency from 0 to 100 (fluencyScore).
-3. Write a warm, encouraging 2-sentence feedback in Korean (comment).
-4. Give 2 specific, practical pronunciation/linking tips in Korean (tips).`;
+Listen to this adult learner shadowing: "${targetSentence}".
+1. Transcribe EXACTLY what was spoken without auto-correcting missed words.
+2. Rate natural rhythm, intonation, and fluency (0-100).
+3. Write a warm, respectful 2-sentence coaching comment in Korean.
+4. Provide 2 clear, practical pronunciation tips in Korean.`;
 
   const raw = await callGeminiAudio(base64Audio, mimeType, prompt, schema);
   return safeParseJson(raw);
@@ -222,13 +236,9 @@ export async function evaluateTranscriptWithGemini(
   };
 
   const prompt = `You are ${tutor.name} (${tutor.systemTone}).
-Target English sentence: "${targetSentence}"
-Learner's recognized speech (STT): "${transcript}"
-Word accuracy: ${accuracy}%.
-Provide:
-- fluencyScore (0-100)
-- warm Korean feedback (comment, 2 sentences)
-- 2 specific Korean pronunciation/linking tips (tips).`;
+Target sentence: "${targetSentence}"
+Recognized speech: "${transcript}" (Word accuracy: ${accuracy}%).
+Provide fluencyScore (0-100), warm respectful Korean feedback (2 sentences), and 2 clear Korean pronunciation tips.`;
 
   const raw = await callGeminiText(prompt, '', schema);
   return safeParseJson(raw);
@@ -259,8 +269,8 @@ export async function generateCustomDeckWithGemini(
     required: ['deckTitle', 'sentences'],
   };
 
-  const prompt = `Create a natural, practical 4-sentence English shadowing deck for the situation: "${topic}" tailored to CEFR ${cefrLevel} (i+1 comprehensible input).
-Each sentence should sound like a real native speaker (10-16 words). Provide Korean translation (ko), 3-4 meaning chunks (chunks), and a concise Korean pronunciation/linking tip (tip).`;
+  const prompt = `Create a natural, practical 4-sentence English shadowing deck for adult learners about: "${topic}" (CEFR ${cefrLevel}).
+Provide Korean translation (ko), 3 meaning chunks (chunks), and a concise Korean pronunciation tip (tip).`;
 
   const raw = await callGeminiText(prompt, '', schema);
   return safeParseJson(raw);
@@ -296,10 +306,8 @@ export async function analyzeYoutubeWithGemini(
   };
 
   const prompt = pastedTranscript
-    ? `Split this YouTube transcript for "${metaTitle}" into 5-6 natural English shadowing sentences with startSec, endSec, Korean translation (ko), 3-4 meaning chunks (chunks), and concise Korean pronunciation tip (tip).\n\nTranscript:\n${pastedTranscript}`
-    : `Analyze the YouTube video "${metaTitle}" by "${metaChannel}" (URL: https://www.youtube.com/watch?v=${videoId}).
-Extract or reconstruct 5 key spoken English sentences from this video ideal for shadowing practice.
-Provide realistic startSec & endSec timestamps, natural Korean translations (ko), 3-4 meaning chunks (chunks), and concise Korean pronunciation/linking tips (tip).`;
+    ? `Split this YouTube transcript for "${metaTitle}" into 5-6 natural English shadowing sentences with startSec, endSec, Korean translation (ko), 3 meaning chunks (chunks), and Korean tip (tip).\n\n${pastedTranscript}`
+    : `Analyze the YouTube video "${metaTitle}" by "${metaChannel}" (https://www.youtube.com/watch?v=${videoId}). Extract 5 key spoken English sentences ideal for shadowing with startSec, endSec, Korean translation (ko), 3 chunks (chunks), and Korean tip (tip).`;
 
   const raw = await callGeminiText(prompt, '', schema, !pastedTranscript);
   return safeParseJson(raw);
@@ -323,13 +331,10 @@ export async function generateYoutubeSummaryWithGemini(
     required: ['summary', 'weaknesses', 'nextPlan'],
   };
 
-  const prompt = `Write a warm Korean comprehensive shadowing report for the YouTube video "${title}".
-Completed ${doneCount}/${total} segments. Avg Accuracy: ${avgAcc}%, Avg Fluency: ${avgFlu}%.
+  const prompt = `Write a warm, respectful Korean comprehensive shadowing report for "${title}".
+Completed ${doneCount}/${total}. Avg Accuracy: ${avgAcc}%, Avg Fluency: ${avgFlu}%.
 Attempts: ${JSON.stringify(attempts)}
-Return:
-- summary: 3 encouraging & insightful sentences in Korean
-- weaknesses: 2-3 specific recurring pronunciation/linking weak points in Korean
-- nextPlan: 3 actionable next training tips & key native expressions from this video in Korean`;
+Return summary (3 sentences), weaknesses (2-3 items), nextPlan (2-3 actionable tips).`;
 
   const raw = await callGeminiText(prompt, '', schema);
   return safeParseJson(raw);
@@ -377,15 +382,14 @@ export async function sendRoleplayTurnWithGemini(
     ],
   };
 
-  const prompt = `You are ${tutor.name} (${tutor.systemTone}) roleplaying the scenario: "${scenarioTitle}" with a CEFR ${cefrLevel} Korean learner of English.
+  const prompt = `You are ${tutor.name} (${tutor.systemTone}) roleplaying: "${scenarioTitle}" with an adult CEFR ${cefrLevel} Korean learner.
 Recent conversation:
 ${historyText}
 
-1. Reply naturally in 1-2 short spoken English sentences to keep the conversation flowing (reply).
-2. Provide a brief Korean translation of your reply (replyKo).
-3. Suggest a more natural native-speaker phrasing for the learner's latest message (betterExpression) and explain briefly in Korean why it's great (correctionReasonKo).
-4. Classify the improvement using Fluent's taxonomy: errorCategory (grammar/articles/prepositions/formal_informal/vocabulary/missing) and severity (critical/moderate/minor).
-5. Provide 2-3 short suggested English replies the learner could say next (nextHints).`;
+1. Reply naturally in 1-2 warm spoken English sentences (reply) + Korean translation (replyKo).
+2. Suggest a more natural native phrasing for the learner's latest message (betterExpression) with a respectful brief Korean explanation (correctionReasonKo).
+3. Classify with errorCategory (grammar/articles/prepositions/formal_informal/vocabulary/missing) and severity (critical/moderate/minor).
+4. Suggest 2-3 short English next replies (nextHints).`;
 
   const raw = await callGeminiText(prompt, '', schema);
   return safeParseJson(raw);

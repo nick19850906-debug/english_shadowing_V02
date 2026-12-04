@@ -301,6 +301,10 @@ function fluentHarnessBridgePlugin(env: Record<string, string>): Plugin {
       }
 
       // [4구역: 서버 사이드 Gemini API 보안 프록시 (/api/gemini)]
+      if (url === '/api/gemini' && req.method === 'GET') {
+        const configured = Boolean((env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY || '').trim());
+        return sendJson(res, 200, { configured });
+      }
       if (url === '/api/gemini' && req.method === 'POST') {
         try {
           const raw = await readBody(req);

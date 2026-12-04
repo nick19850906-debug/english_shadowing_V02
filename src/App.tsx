@@ -1,26 +1,35 @@
 /**
- * 메인 애플리케이션 루트 컨테이너 (src/App.tsx)
+ * Calm Editorial v5 메인 애플리케이션 루트 컨테이너 (src/App.tsx)
  *
  * [실생활 비유]
- * 4개의 학습 스튜디오(섀도잉, 유튜브, 롤플레잉, SM-2 하네스 랩)와
- * 마이크 시스템(useDualStt), 원어민 음성(ttsService), Fluent 6종 DB(fluentHarnessService),
- * 그리고 localStorage 상태 영속성을 하나로 총괄하는 '스튜디오 본부 컨트롤러'입니다!
+ * 3대 핵심 스튜디오(섀도잉 / 유튜브 4모드 & 종합 리포트 / AI 대화 연습)와
+ * 반실사 AI 튜터 초상화 시스템, 듀얼 하이브리드 STT, HD TTS 선행 캐싱,
+ * 통합 설정 모달, 그리고 Fluent 6종 DB 백그라운드 동기화를 하나로 연결하는 '스튜디오 본부'입니다.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BUILTIN_DECKS, STORAGE_KEY, TUTORS, YT_PRESETS } from './constants/studioData';
-import { FluentHarnessLab } from './components/FluentHarnessLab';
+import {
+  BUILTIN_DECKS,
+  LEGACY_STORAGE_KEY,
+  STORAGE_KEY,
+  TUTORS,
+  YT_PRESETS,
+} from './constants/studioData';
 import { HeaderNav, type FontScaleMode } from './components/HeaderNav';
-import { BackupModal, SettingsModal, ToastContainer, type ToastItem } from './components/Modals';
+import { SettingsModal, ToastContainer, type ToastItem } from './components/Modals';
 import { RoleplayChat } from './components/RoleplayChat';
 import { ShadowingStudio } from './components/ShadowingStudio';
 import { YoutubeShadowing } from './components/YoutubeShadowing';
 import { useDualStt } from './hooks/useDualStt';
-import {
-  loadFluentSnapshot,
-  recordFluentSession,
-  saveFluentProfileSetup,
-} from './services/fluentHarnessService';
+import { loadFluentSnapshot, recordFluentSession } from './services/fluentHarnessService';
 import { setRuntimeCustomApiKey } from './services/geminiService';
+import {
+  clearCustomTutorPortraits,
+  generateSemiRealisticTutorPortrait,
+  getBundledTutorPortraits,
+  loadInitialTutorPortraits,
+  saveCustomTutorPortraits,
+  type TutorPortraitMap,
+} from './services/tutorPortraitService';
 import { stopAllTtsAudio } from './services/ttsService';
 import { buildHarnessItemsFromShadowing, matchSentenceWords } from './utils/fuzzyMatcher';
 import type {
@@ -45,9 +54,10 @@ interface PersistedStudioState {
   customApiKey: string;
 }
 
+// [1구역: v5 상태 로드 (기존 v4 저장 데이터가 있으면 손실 없이 자동 이관)]
 function loadInitialStudioState(): PersistedStudioState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
@@ -100,15 +110,16 @@ const INITIAL_FLUENT_SNAPSHOT: FluentSnapshot = {
 export const App: React.FC = () => {
   const initial = useMemo(() => loadInitialStudioState(), []);
 
+  // 핵심 내비게이션 & 스튜디오 설정 상태
   const [activeTab, setActiveTab] = useState<MainTabId>('shadow');
   const [fontScale, setFontScale] = useState<FontScaleMode>(() => {
     try {
-      const saved = localStorage.getItem('ag_senior_font_scale');
+      const saved = localStorage.getItem('ag_calm_v5_font_scale');
       if (saved === 'normal' || saved === 'large' || saved === 'xlarge') return saved;
     } catch {
       // ignore
     }
-    return 'large';
+    return 'normal';
   });
   const [tutorId, setTutorId] = useState<TutorId>(initial.tutorId);
   const [ttsMode, setTtsMode] = useState<TtsMode>('hd');
@@ -119,12 +130,19 @@ export const App: React.FC = () => {
   const [bookmarks, setBookmarks] = useState<ShadowSentence[]>(initial.bookmarks);
   const [customDecks, setCustomDecks] = useState<Record<string, ShadowDeck>>(initial.customDecks);
 
-  // 섀도잉 탭 상태
+  // [2구역: 반실사 AI 튜터 초상화 캐시 및 로딩 쉬머 상태]
+  const [tutorPortraits, setTutorPortraits] = useState<TutorPortraitMap>(() =>
+    loadInitialTutorPortraits()
+  );
+  const [portraitLoading, setPortraitLoading] = useState<Partial<Record<TutorId, boolean>>>({});
+  const [isRefreshingPortraits, setIsRefreshingPortraits] = useState(false);
+
+  // 탭 1: 섀도잉 상태
   const [activeDeckId, setActiveDeckId] = useState<string>('daily');
   const [shadowIndex, setShadowIndex] = useState<number>(0);
   const [shadowEval, setShadowEval] = useState<ShadowEvaluation | null>(null);
 
-  // 유튜브 탭 상태 (기본 FRIENDS 치즈케이크 100% 실제 자막 대본 탑재)
+  // 탭 2: 유튜브 4모드 & 리포트 상태 (100% 실제 자막 대본 프리셋 기본 탑재)
   const [ytVideoId, setYtVideoId] = useState<string>(YT_PRESETS.friends.videoId);
   const [ytTitle, setYtTitle] = useState<string>(YT_PRESETS.friends.title);
   const [ytChannel, setYtChannel] = useState<string>(YT_PRESETS.friends.channel);
@@ -132,14 +150,12 @@ export const App: React.FC = () => {
   const [ytIdx, setYtIdx] = useState<number>(0);
   const [ytResults, setYtResults] = useState<Record<number, YoutubeSegmentResult>>({});
 
-  // 롤플레잉 & SM-2 탭 상태
+  // 탭 3: AI 대화 연습 & 백그라운드 Fluent 6종 DB 스냅샷
   const [pendingRpVoice, setPendingRpVoice] = useState<string>('');
-  const [sm2Eval, setSm2Eval] = useState<ShadowEvaluation | null>(null);
   const [fluent, setFluent] = useState<FluentSnapshot>(INITIAL_FLUENT_SNAPSHOT);
 
-  // 모달 & 토스트 & PWA 설치 프롬프트
+  // 설정 모달 · 토스트 · PWA 설치 이벤트
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [backupOpen, setBackupOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [deferredPwaPrompt, setDeferredPwaPrompt] = useState<any>(null);
 
@@ -154,7 +170,7 @@ export const App: React.FC = () => {
     []
   );
 
-  // API 키 및 중장년 시력보호 글자 배율 런타임 반영
+  // API 키 & 폰트 배율 & localStorage 동기화
   useEffect(() => {
     setRuntimeCustomApiKey(customApiKey);
   }, [customApiKey]);
@@ -180,7 +196,6 @@ export const App: React.FC = () => {
     }
   }, [bookmarks, completedCount, customApiKey, customDecks, tutorId]);
 
-  // Fluent 6-DB 초기 로드 & PWA beforeinstallprompt 이벤트 수신
   useEffect(() => {
     void loadFluentSnapshot().then(setFluent);
     const onBeforeInstall = (e: Event) => {
@@ -191,6 +206,41 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
   }, []);
 
+  // [3구역: 반실사 AI 튜터 초상화 재생성 (gemini-3.1-flash-lite-image)]
+  const handleRefreshAllPortraits = useCallback(async () => {
+    if (isRefreshingPortraits) return;
+    setIsRefreshingPortraits(true);
+    showToast('✨ 세 튜터의 반실사 초상화를 새롭게 그리고 있어요...', 'info');
+
+    let updatedCount = 0;
+    let latestMap: TutorPortraitMap = { ...tutorPortraits };
+    try {
+      for (const id of ['maya', 'liam', 'victoria'] as TutorId[]) {
+        setPortraitLoading((prev) => ({ ...prev, [id]: true }));
+        const dataUrl = await generateSemiRealisticTutorPortrait(id);
+        if (dataUrl) {
+          latestMap = { ...latestMap, [id]: dataUrl };
+          setTutorPortraits(latestMap);
+          saveCustomTutorPortraits(latestMap);
+          updatedCount++;
+        }
+        setPortraitLoading((prev) => ({ ...prev, [id]: false }));
+      }
+
+      if (updatedCount > 0) {
+        showToast(`🎨 ${updatedCount}명의 세련된 반실사 튜터 프로필이 완성되었어요!`, 'success');
+      } else {
+        showToast(
+          '이미지 생성 API 연결이 필요해요. 현재 기본 고화질 반실사 프로필을 그대로 유지합니다.',
+          'warning'
+        );
+      }
+    } finally {
+      setIsRefreshingPortraits(false);
+    }
+  }, [isRefreshingPortraits, showToast, tutorPortraits]);
+
+  // 전체 덱 병합 (기본 3종 + 맞춤 덱 + 복습함)
   const allDecks = useMemo<Record<string, ShadowDeck>>(() => {
     const merged: Record<string, ShadowDeck> = { ...BUILTIN_DECKS, ...customDecks };
     if (bookmarks.length > 0) {
@@ -209,13 +259,12 @@ export const App: React.FC = () => {
       Math.max(0, Math.min(shadowIndex, currentShadowDeck.sentences.length - 1))
     ];
 
-  // Fluent 6종 DB에 학습 세션 반영 헬퍼
   const handleRecordFluentSession = useCallback(async (payload: FluentSessionPayload) => {
     const updated = await recordFluentSession(payload);
     setFluent(updated);
   }, []);
 
-  // 듀얼 하이브리드 STT 평가 완료 콜백 (섀도잉 / 유튜브 / SM-2 공통)
+  // [4구역: 듀얼 하이브리드 STT 평가 결과 콜백]
   const handleShadowEvaluation = useCallback(
     (ctx: 'shadow' | 'youtube' | 'sm2', result: ShadowEvaluation) => {
       setCompletedCount((c) => c + 1);
@@ -278,11 +327,15 @@ export const App: React.FC = () => {
             ...harnessItems,
           });
         }
-      } else if (ctx === 'sm2') {
-        setSm2Eval(result);
       }
     },
-    [currentShadowSentence, fluent.learner.currentLevel, handleRecordFluentSession, ytIdx, ytSegments]
+    [
+      currentShadowSentence,
+      fluent.learner.currentLevel,
+      handleRecordFluentSession,
+      ytIdx,
+      ytSegments,
+    ]
   );
 
   const stt = useDualStt({
@@ -290,7 +343,7 @@ export const App: React.FC = () => {
     onChangeSttMode: (m) => {
       setSttMode(m);
       showToast(
-        m === 'wav' ? '🎙️ Gemini 16kHz WAV 정밀 인식 모드' : '⚡ 브라우저 실시간 STT 모드',
+        m === 'wav' ? '정밀 WAV 모드로 전환했어요.' : '실시간 브라우저 음성 인식으로 전환했어요.',
         'info'
       );
     },
@@ -307,7 +360,6 @@ export const App: React.FC = () => {
     setActiveTab(tab);
   };
 
-  // 단어 클릭 -> SM-2 단어장에 원클릭 저장 핸들러
   const handleSaveWordToSm2 = useCallback(
     (word: string, contextSentence: string) => {
       const clean = word.toLowerCase().replace(/[^a-z0-9']/g, '');
@@ -321,7 +373,7 @@ export const App: React.FC = () => {
           {
             item_id: `word_${clean}`,
             item_type: 'vocabulary',
-            content: `문맥 속 핵심 단어: "${contextSentence}" 에서 "${clean}" 포함 문장 말하기`,
+            content: `문맥 속 표현: "${contextSentence}"`,
             answer: contextSentence,
             category: 'clicked_word',
             difficulty: fluent.learner.currentLevel,
@@ -330,19 +382,18 @@ export const App: React.FC = () => {
           },
         ],
       });
-      showToast(`🧠 "${clean}" 표현이 SM-2 복습 큐에 추가되었어요!`, 'success');
+      showToast(`⭐ "${clean}" 표현을 복습 큐에 기록했어요!`, 'success');
     },
     [fluent.learner.currentLevel, handleRecordFluentSession, showToast]
   );
 
-  // 현재 덱에 사용자 문장 즉시 추가 핸들러
   const handleAddSentenceToCurrentDeck = useCallback(
     (sentence: ShadowSentence) => {
       const targetId = activeDeckId.startsWith('custom_') ? activeDeckId : 'custom_my_sentences';
       setCustomDecks((prev) => {
         const existing = prev[targetId] || {
           id: targetId,
-          title: '✍️ 내 맞춤 문장장',
+          title: '✍️ 내 맞춤 문장',
           sentences: [],
         };
         const updatedSentences = [...existing.sentences, sentence];
@@ -365,80 +416,31 @@ export const App: React.FC = () => {
     setBookmarks((prev) => {
       const exists = prev.some((b) => b.en === sent.en);
       if (exists) {
-        showToast('복습함에서 제거했어요.', 'info');
+        showToast('복습함에서 뺐어요.', 'info');
         return prev.filter((b) => b.en !== sent.en);
       }
-      showToast('⭐ 복습함 및 Fluent SM-2 단어장에 저장했어요!', 'success');
-      const slug = sent.en
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_|_$/g, '')
-        .slice(0, 30);
-      void handleRecordFluentSession({
-        duration_minutes: 1,
-        command_used: '/fluent-vocab',
-        skills_practiced: ['vocabulary'],
-        skill_scores: {},
-        new_vocabulary: [
-          {
-            item_id: `bm_${slug}`,
-            item_type: 'vocabulary',
-            content: sent.ko || sent.en,
-            answer: sent.en,
-            category: 'bookmarked_sentence',
-            difficulty: sent.cefr || fluent.learner.currentLevel,
-            initial_quality: 3,
-            priority: 'high',
-          },
-        ],
-      });
+      showToast('⭐ 복습함에 저장했어요!', 'success');
       return [...prev, { ...sent }];
     });
   };
 
   return (
-    <div className="min-h-screen flex flex-col pb-20 sm:pb-8">
+    <div className="min-h-screen flex flex-col">
       <HeaderNav
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         completedCount={completedCount}
-        fluent={fluent}
-        ttsMode={ttsMode}
-        onToggleTtsMode={() => {
-          setTtsMode((prev) => {
-            const next = prev === 'hd' ? 'fast' : 'hd';
-            showToast(
-              next === 'hd'
-                ? 'AI 성우 고음질 음성으로 전환했어요.'
-                : '기기 내장 빠른 음성으로 전환했어요.',
-              'info'
-            );
-            return next;
-          });
-        }}
-        fontScale={fontScale}
-        onChangeFontScale={(nextScale) => {
-          setFontScale(nextScale);
-          try {
-            localStorage.setItem('ag_senior_font_scale', nextScale);
-          } catch {
-            // ignore
-          }
-          document.documentElement.setAttribute('data-font-scale', nextScale);
-          const label =
-            nextScale === 'xlarge' ? '특대(돋보기 모드)' : nextScale === 'large' ? '크게(권장)' : '보통';
-          showToast(`🔍 화면 글자 크기를 '${label}'로 변경했어요.`, 'info');
-        }}
-        onOpenBackupModal={() => setBackupOpen(true)}
         onOpenSettingsModal={() => setSettingsOpen(true)}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-24 sm:pb-10 space-y-6">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-7">
         {activeTab === 'shadow' && (
           <ShadowingStudio
             isActive={activeTab === 'shadow'}
             tutorId={tutorId}
-            onSelectTutor={setTutorId}
+            tutorPortraits={tutorPortraits}
+            portraitLoading={portraitLoading}
+            onOpenSettingsModal={() => setSettingsOpen(true)}
             decks={allDecks}
             activeDeckId={activeDeckId}
             sentenceIndex={shadowIndex}
@@ -463,10 +465,6 @@ export const App: React.FC = () => {
             bookmarks={bookmarks}
             onToggleBookmark={handleToggleBookmark}
             ttsMode={ttsMode}
-            sttMode={sttMode}
-            onChangeSttMode={setSttMode}
-            vadTimeoutMs={vadTimeoutMs}
-            onChangeVadTimeout={setVadTimeoutMs}
             cefrLevel={fluent.learner.currentLevel}
             lastEval={shadowEval}
             stt={stt}
@@ -507,27 +505,9 @@ export const App: React.FC = () => {
                 }
                 return next;
               });
-              if (weak.length > 0) {
-                void handleRecordFluentSession({
-                  duration_minutes: 2,
-                  command_used: '/fluent-vocab',
-                  skills_practiced: ['vocabulary'],
-                  skill_scores: {},
-                  new_vocabulary: weak.map((w, idx) => ({
-                    item_id: `yt_weak_${ytVideoId}_${idx}`,
-                    item_type: 'vocabulary',
-                    content: w.ko || w.en,
-                    answer: w.en,
-                    category: 'youtube_shadowing',
-                    difficulty: fluent.learner.currentLevel,
-                    initial_quality: 2,
-                    priority: 'high' as const,
-                  })),
-                });
-              }
               showToast(
                 added > 0
-                  ? `⭐ 취약 문장 ${added}개를 복습함과 Fluent SM-2 큐에 저장했어요!`
+                  ? `⭐ 취약 문장 ${added}개를 복습함에 담았어요!`
                   : '이미 복습함에 저장되어 있어요.',
                 'success'
               );
@@ -538,7 +518,7 @@ export const App: React.FC = () => {
               setShadowIndex(0);
               setShadowEval(null);
               handleSelectTab('shadow');
-              showToast('📚 유튜브 분할 문장을 섀도잉 스튜디오 덱으로 옮겼어요!', 'success');
+              showToast('📚 섀도잉 탭으로 옮겨드렸어요!', 'success');
             }}
             stt={stt}
             onToast={showToast}
@@ -548,6 +528,9 @@ export const App: React.FC = () => {
         {activeTab === 'roleplay' && (
           <RoleplayChat
             tutorId={tutorId}
+            tutorPortraits={tutorPortraits}
+            portraitLoading={portraitLoading}
+            onOpenSettingsModal={() => setSettingsOpen(true)}
             ttsMode={ttsMode}
             cefrLevel={fluent.learner.currentLevel}
             pendingVoiceText={pendingRpVoice}
@@ -558,67 +541,67 @@ export const App: React.FC = () => {
               setShadowIndex(0);
               setShadowEval(null);
               handleSelectTab('shadow');
-              showToast('🎯 롤플레잉 원어민 교정 표현을 섀도잉 덱으로 가져왔어요!', 'success');
+              showToast('🎯 대화에서 배운 표현을 섀도잉 탭으로 가져왔어요!', 'success');
             }}
             onRecordFluentTurn={handleRecordFluentSession}
             stt={stt}
             onToast={showToast}
           />
         )}
-
-        {activeTab === 'harness' && (
-          <FluentHarnessLab
-            fluent={fluent}
-            tutorId={tutorId}
-            ttsMode={ttsMode}
-            sm2Eval={sm2Eval}
-            onClearSm2Eval={() => setSm2Eval(null)}
-            onSaveProfile={async (params) => {
-              const snap = await saveFluentProfileSetup(params);
-              setFluent(snap);
-            }}
-            onRecordFluentSession={handleRecordFluentSession}
-            stt={stt}
-            onToast={showToast}
-          />
-        )}
       </main>
 
+      {/* 통합 스튜디오 설정 모달 (튜터 · 반실사 프로필 · 음성/인식 · 글자 크기 · 백업 · API 키) */}
       <SettingsModal
         open={settingsOpen}
+        tutorId={tutorId}
+        tutorPortraits={tutorPortraits}
+        portraitLoading={portraitLoading}
+        isRefreshingPortraits={isRefreshingPortraits}
+        ttsMode={ttsMode}
+        sttMode={sttMode}
+        vadTimeoutMs={vadTimeoutMs}
+        fontScale={fontScale}
         initialKey={customApiKey}
-        onClose={() => setSettingsOpen(false)}
-        onSaveKey={(k) => {
-          setCustomApiKey(k.trim());
-          setSettingsOpen(false);
-          showToast('설정이 저장되었어요 ☀️', 'success');
-        }}
-        onClearLocalData={() => {
-          setCompletedCount(0);
-          setBookmarks([]);
-          setCustomDecks({});
-          setActiveDeckId('daily');
-          setShadowIndex(0);
-          setShadowEval(null);
-          setSettingsOpen(false);
-          showToast('스튜디오 로컬 기록이 초기화되었어요.', 'info');
-        }}
-      />
-
-      <BackupModal
-        open={backupOpen}
         canInstallPwa={Boolean(deferredPwaPrompt)}
+        onSelectTutor={(id) => {
+          setTutorId(id);
+          showToast(`${TUTORS[id].name}와 함께 연습해요 ☀️`, 'info');
+        }}
+        onRefreshPortraits={handleRefreshAllPortraits}
+        onToggleTtsMode={() => {
+          setTtsMode((prev) => {
+            const next = prev === 'hd' ? 'fast' : 'hd';
+            showToast(
+              next === 'hd'
+                ? 'HD 원어민 음성으로 설정했어요.'
+                : '브라우저 초고속 음성으로 설정했어요.',
+              'info'
+            );
+            return next;
+          });
+        }}
+        onChangeSttMode={setSttMode}
+        onChangeVadTimeout={setVadTimeoutMs}
+        onChangeFontScale={(nextScale) => {
+          setFontScale(nextScale);
+          try {
+            localStorage.setItem('ag_calm_v5_font_scale', nextScale);
+          } catch {
+            // ignore
+          }
+          document.documentElement.setAttribute('data-font-scale', nextScale);
+        }}
         onTriggerInstallPwa={async () => {
           if (!deferredPwaPrompt) return;
           deferredPwaPrompt.prompt();
           await deferredPwaPrompt.userChoice;
           setDeferredPwaPrompt(null);
-          setBackupOpen(false);
+          setSettingsOpen(false);
         }}
         onExportJson={() => {
           const payload = {
             exportedAt: new Date().toISOString(),
-            version: 'antigravity-warm-v4-fluent',
+            version: 'antigravity-calm-v5',
             completedCount,
             tutorId,
             bookmarks,
@@ -635,7 +618,7 @@ export const App: React.FC = () => {
           a.click();
           document.body.removeChild(a);
           window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showToast('📦 학습 데이터를 JSON으로 백업했어요!', 'success');
+          showToast('📦 학습 기록을 백업했어요!', 'success');
         }}
         onImportJson={async (file) => {
           try {
@@ -646,13 +629,34 @@ export const App: React.FC = () => {
               setCustomDecks((prev) => ({ ...prev, ...data.customDecks }));
             }
             if (data.tutorId && TUTORS[data.tutorId as TutorId]) setTutorId(data.tutorId);
-            setBackupOpen(false);
-            showToast('✅ 백업 JSON 데이터를 성공적으로 복원했어요!', 'success');
+            showToast('✅ 학습 기록을 불러왔어요!', 'success');
           } catch {
-            showToast('올바른 JSON 백업 파일이 아니에요.', 'error');
+            showToast('올바른 백업 파일이 아니에요.', 'error');
           }
         }}
-        onClose={() => setBackupOpen(false)}
+        onSaveKey={(k) => {
+          setCustomApiKey(k.trim());
+          setSettingsOpen(false);
+          showToast('설정이 저장되었어요 ☀️', 'success');
+        }}
+        onClearLocalData={() => {
+          setCompletedCount(0);
+          setBookmarks([]);
+          setCustomDecks({});
+          setActiveDeckId('daily');
+          setShadowIndex(0);
+          setShadowEval(null);
+          clearCustomTutorPortraits();
+          setTutorPortraits(getBundledTutorPortraits());
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+          setSettingsOpen(false);
+          showToast('학습 기록을 깔끔하게 초기화했어요.', 'info');
+        }}
+        onClose={() => setSettingsOpen(false)}
       />
 
       <ToastContainer toasts={toasts} />

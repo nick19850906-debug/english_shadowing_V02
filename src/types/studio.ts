@@ -1,5 +1,5 @@
 /**
- * Anti-Gravity Studio × Fluent Harness 통합 타입 정의 (src/types/studio.ts)
+ * Anti-Gravity Calm Editorial v5 × Fluent 통합 타입 정의 (src/types/studio.ts)
  *
  * [실생활 비유]
  * 앱 전체 부품들이 서로 데이터를 주고받을 때 아귀가 딱 맞도록 정해둔 '표준 규격 설계도'입니다.
@@ -27,11 +27,17 @@ export type ErrorCategory =
 export interface TutorPersona {
   id: TutorId;
   name: string;
+  shortName: string;
   styleBadge: string;
   voiceName: 'Zephyr' | 'Puck' | 'Kore';
   greeting: string;
   desc: string;
   systemTone: string;
+  /** gemini-3.1-flash-lite-image 반실사 3D 에디토리얼 초상화 프롬프트 */
+  portraitPrompt: string;
+  /** 기본 번들 고해상도 반실사 초상화 경로 (/tutors/*.jpg) */
+  defaultPortraitUrl: string;
+  /** 오프라인/로딩 실패 시 노출되는 고품질 SVG 일러스트 폴백 */
   avatarSvg: string;
 }
 

@@ -3,8 +3,8 @@
  *
  * [실생활 비유]
  * 원어민 성우의 목소리를 미리 녹음해 서랍장(메모리 Map 캐시)에 넣어두는 '음성 도서관'입니다!
- * - 현재 문장을 읽는 동안 다음 문장까지 미리 받아두어(선행 캐싱 Prefetch) 대기 시간을 0초로 줄이고,
- * - 오프라인이거나 API 키가 없을 때는 브라우저 내장 음성(speechSynthesis)으로 끊김 없이 자동 전환합니다.
+ * - gemini-2.5-flash-preview-tts로 현재 문장과 다음 문장을 선행 캐싱(Prefetch)해 대기 시간을 0초로 줄이고,
+ * - 오프라인이거나 API 키가 없을 때는 브라우저 내장 음성(speechSynthesis)으로 끊김 없이 자동 폴백합니다.
  */
 import { invokeGeminiModel } from './geminiService';
 import type { TtsMode } from '../types/studio';
@@ -85,7 +85,7 @@ export async function fetchGeminiHdTts(text: string, voiceName = 'Zephyr'): Prom
   const payload = {
     contents: [
       {
-        parts: [{ text: `Say naturally and clearly in warm conversational English: ${text}` }],
+        parts: [{ text: `Say naturally and clearly in English: ${text}` }],
       },
     ],
     generationConfig: {
@@ -94,7 +94,6 @@ export async function fetchGeminiHdTts(text: string, voiceName = 'Zephyr'): Prom
         voiceConfig: { prebuiltVoiceConfig: { voiceName } },
       },
     },
-    model: 'gemini-2.5-flash-preview-tts',
   };
 
   const data = await invokeGeminiModel('gemini-2.5-flash-preview-tts', payload, 1);
@@ -103,11 +102,23 @@ export async function fetchGeminiHdTts(text: string, voiceName = 'Zephyr'): Prom
   const mimeType: string = part?.inlineData?.mimeType || '';
   if (!audioData) throw new Error('No HD TTS audio payload');
 
-  const rateMatch = mimeType.match(/rate=(\d+)/);
-  const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-  const pcmBuf = base64ToArrayBuffer(audioData);
-  const wavBlob = pcm16ToWavBlob(new Int16Array(pcmBuf), sampleRate);
-  const url = URL.createObjectURL(wavBlob);
+  const rawBuf = base64ToArrayBuffer(audioData);
+  const lowerMime = mimeType.toLowerCase();
+  let blob: Blob;
+  if (
+    lowerMime.includes('wav') ||
+    lowerMime.includes('mpeg') ||
+    lowerMime.includes('mp3') ||
+    lowerMime.includes('ogg')
+  ) {
+    blob = new Blob([rawBuf], { type: mimeType });
+  } else {
+    const rateMatch = lowerMime.match(/rate=(\d+)/);
+    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+    blob = pcm16ToWavBlob(new Int16Array(rawBuf), sampleRate);
+  }
+
+  const url = URL.createObjectURL(blob);
 
   // 메모리 과점유 방지: 80개 초과 시 가장 오래된 항목 정리
   if (ttsCache.size >= 80) {
@@ -155,11 +166,14 @@ export function speakWithBrowserTts(
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'en-US';
-    utter.rate = rate;
+    utter.rate = Math.max(0.6, Math.min(1.5, Number(rate) || 1.0));
     const voices = window.speechSynthesis.getVoices();
     const preferred =
-      voices.find((v) => /en-US/i.test(v.lang) && /Google|Samantha|Natural|Microsoft|Alex/i.test(v.name)) ||
-      voices.find((v) => /en/i.test(v.lang));
+      voices.find(
+        (v) =>
+          /en-US/i.test(v.lang) &&
+          /(Google|Samantha|Natural|Aria|Jenny|Microsoft|Alex)/i.test(v.name)
+      ) || voices.find((v) => /^en/i.test(v.lang));
     if (preferred) utter.voice = preferred;
     if (onEnded) utter.onend = () => onEnded();
     utter.onerror = () => onEnded?.();
@@ -189,10 +203,16 @@ export async function speakStudioText(
   try {
     const audioUrl = await fetchGeminiHdTts(text, voiceName);
     const audio = new Audio(audioUrl);
-    audio.playbackRate = rate;
+    audio.playbackRate = Math.max(0.6, Math.min(1.5, Number(rate) || 1.0));
     currentAudioEl = audio;
-    audio.onended = () => onEnded?.();
-    audio.onerror = () => speakWithBrowserTts(text, rate, onEnded);
+    audio.onended = () => {
+      if (currentAudioEl === audio) currentAudioEl = null;
+      onEnded?.();
+    };
+    audio.onerror = () => {
+      if (currentAudioEl === audio) currentAudioEl = null;
+      speakWithBrowserTts(text, rate, onEnded);
+    };
     await audio.play();
   } catch {
     speakWithBrowserTts(text, rate, onEnded);

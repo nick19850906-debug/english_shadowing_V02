@@ -3,90 +3,67 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   Warm Studio v4 디자인 시스템 & 하이브리드 앱 글로벌 스타일
-   - 크림(#FFFBF5), 오트(#F7EFE5), 피치(#FFE8D6), 에스프레소(#2C221E), 코랄(#F97316)
+   Calm Editorial v5 디자인 시스템 & 성인 친화 스튜디오 글로벌 스타일 (src/index.css)
+   [실생활 비유]
+   따뜻한 리넨 종이 책상 위에 여유로운 카드와 부드러운 조명을 배치한 '에디토리얼 서재' 스타일입니다.
+   - 리넨(#FAF7F2), 샌드(#F2ECE3), 테라코타 클레이(#D96B38), 세이지 그린(#3D7A68), 깊은 잉크(#221D1A)
    ========================================================================== */
 
+/* [1구역: 핵심 CSS 변수 토큰] */
 :root {
-  --studio-cream: #FFFBF5;
-  --studio-oat: #F7EFE5;
-  --studio-peach: #FFE8D6;
-  --studio-espresso: #2C221E;
-  --studio-cocoa: #6E584F;
-  --studio-coral: #F97316;
+  --editorial-linen: #FAF7F2;
+  --editorial-sand: #F2ECE3;
+  --editorial-clay: #D96B38;
+  --editorial-clay-deep: #BE5627;
+  --editorial-sage: #3D7A68;
+  --editorial-ink: #221D1A;
+  --editorial-muted: #665A52;
+  /* 레거시 변수 호환 */
+  --studio-cream: #FAF7F2;
+  --studio-oat: #F2ECE3;
+  --studio-peach: #F7E7DA;
+  --studio-espresso: #221D1A;
+  --studio-cocoa: #665A52;
+  --studio-coral: #D96B38;
 }
 
 html,
 body {
-  background-color: var(--studio-cream);
-  color: var(--studio-espresso);
+  background-color: var(--editorial-linen);
+  color: var(--editorial-ink);
   font-family: 'Inter', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 따뜻한 햇살 3중 라디얼 그라데이션 배경 */
+/* [2구역: 리넨 3중 소프트 라디얼 배경 & 캄 에디토리얼 카드] */
+.linen-canvas,
 .warm-sunlight-bg {
-  background-color: #FFFBF5;
+  background-color: var(--editorial-linen);
   background-image:
-    radial-gradient(at 8% 6%, rgba(255, 224, 190, 0.58) 0px, transparent 48%),
-    radial-gradient(at 92% 10%, rgba(254, 215, 215, 0.45) 0px, transparent 45%),
-    radial-gradient(at 50% 96%, rgba(254, 243, 199, 0.50) 0px, transparent 52%);
+    radial-gradient(circle at 12% 8%, rgba(246, 217, 189, 0.45) 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(226, 238, 231, 0.48) 0%, transparent 42%),
+    radial-gradient(circle at 50% 95%, rgba(247, 233, 215, 0.5) 0%, transparent 50%);
 }
 
-/* 부드러운 화이트 글래스모피즘 카드 */
+.calm-card,
 .studio-card {
-  background: rgba(255, 255, 255, 0.90);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(234, 195, 160, 0.45);
-  box-shadow: 0 10px 30px -12px rgba(160, 92, 48, 0.13);
+  border: 1px solid rgba(224, 212, 198, 0.72);
+  box-shadow: 0 14px 38px -14px rgba(42, 30, 20, 0.08);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
 }
 
-/* 튜터 아바타 플로팅 & 마이크 녹음 펄스 링 */
-@keyframes gentleFloat {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-.avatar-float {
-  animation: gentleFloat 3.6s ease-in-out infinite;
-}
-
-@keyframes pulseRing {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.75;
-  }
-  70% {
-    transform: scale(1.18);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.18);
-    opacity: 0;
-  }
-}
-
-.recording-ring::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border-radius: 9999px;
-  border: 3px solid #F43F5E;
-  animation: pulseRing 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
-  pointer-events: none;
-}
-
-@keyframes fadeSlideUp {
+/* [3구역: 부드러운 등장 모션, 호흡형 녹음 헤일로, 리프트 버튼] */
+@keyframes calmFadeUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -94,21 +71,98 @@ body {
   }
 }
 
+.anim-enter,
 .animate-fade-in {
-  animation: fadeSlideUp 0.28s ease-out both;
+  animation: calmFadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* 모션 민감 사용자를 위한 접근성 보호 규칙 (frontend-theme-polish 원칙 준수) */
-@media (prefers-reduced-motion: reduce) {
-  .avatar-float,
-  .recording-ring::after,
-  .animate-fade-in {
-    animation: none !important;
-    transition: none !important;
+@keyframes breatheHalo {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.26);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.26);
+    opacity: 0;
   }
 }
 
-/* 16:9 유튜브 플레이어 높이 붕괴 방지 컨테이너 */
+.mic-recording::before,
+.recording-ring::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  border: 3px solid var(--editorial-clay);
+  animation: breatheHalo 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+.mic-recording::after,
+.recording-ring::after {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  border-radius: 9999px;
+  border: 2px solid rgba(217, 107, 56, 0.45);
+  animation: breatheHalo 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.45s infinite;
+  pointer-events: none;
+}
+
+.btn-lift {
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.btn-lift:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.btn-lift:active:not(:disabled) {
+  transform: translateY(0px) scale(0.98);
+}
+
+/* [4구역: 반실사 AI 튜터 초상화 쉬머 로딩 & 호버 줌] */
+@keyframes portraitShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.portrait-loading-shimmer {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0) 25%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(255, 255, 255, 0) 75%
+  );
+  background-size: 200% 100%;
+  animation: portraitShimmer 1.5s ease-in-out infinite;
+}
+
+.tutor-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+.tutor-frame:hover .tutor-portrait-img {
+  transform: scale(1.05);
+}
+
+/* [5구역: 16:9 유튜브 플레이어 높이 붕괴 방지 컨테이너] */
 .yt-aspect-box {
   position: relative;
   width: 100%;
@@ -134,27 +188,41 @@ body {
   display: block;
 }
 
-/* 하이브리드 모바일 Safe Area 여백 유틸리티 */
+/* [6구역: 모바일 Safe Area 및 커스텀 스크롤바] */
 .pb-safe {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
-/* 따뜻한 오트/앰버 톤 커스텀 스크롤바 */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(247, 239, 229, 0.6);
-  border-radius: 999px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(217, 155, 114, 0.55);
+  background: rgba(168, 150, 134, 0.45);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(217, 119, 6, 0.75);
+  background: rgba(168, 150, 134, 0.72);
+}
+
+/* [7구역: 모션 민감 사용자 접근성 보호 규칙] */
+@media (prefers-reduced-motion: reduce) {
+  .anim-enter,
+  .animate-fade-in,
+  .mic-recording::before,
+  .mic-recording::after,
+  .recording-ring::before,
+  .recording-ring::after,
+  .portrait-loading-shimmer,
+  .btn-lift,
+  .tutor-portrait-img {
+    animation: none !important;
+    transition: none !important;
+  }
 }

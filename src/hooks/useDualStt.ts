@@ -77,7 +77,7 @@ export function useDualStt({
   const [volumePct, setVolumePct] = useState(0);
   const [liveTranscript, setLiveTranscript] = useState('');
   const [statusMessage, setStatusMessage] = useState(
-    '마이크 버튼을 누르고 문장을 자연스럽게 따라 말해 보세요'
+    '주황색 마이크를 누르고 편하게 따라 말해 보세요'
   );
   const [diagMessage, setDiagMessage] = useState<string | null>(null);
   const [userAudioUrls, setUserAudioUrls] = useState<Partial<Record<RecordingContext, string>>>({});
@@ -388,8 +388,8 @@ export function useDualStt({
       const c2d = canvas.getContext('2d');
       if (c2d) {
         c2d.clearRect(0, 0, canvas.width, canvas.height);
-        c2d.lineWidth = 2.4;
-        c2d.strokeStyle = '#F97316';
+        c2d.lineWidth = 2.6;
+        c2d.strokeStyle = '#D96B38';
         c2d.beginPath();
         const slice = canvas.width / data.length;
         let x = 0;
@@ -641,7 +641,7 @@ export function useDualStt({
     resetTranscriptView: () => {
       setLiveTranscript('');
       setDiagMessage(null);
-      setStatusMessage('마이크 버튼을 누르고 위 문장을 자연스럽게 따라 말해 보세요');
+      setStatusMessage('주황색 마이크를 누르고 편하게 따라 말해 보세요');
     },
   };
 }

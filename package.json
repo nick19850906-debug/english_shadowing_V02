@@ -1,8 +1,8 @@
 {
   "name": "antigravity-fluent-studio",
   "private": true,
-  "version": "4.1.0",
-  "description": "Anti-Gravity Warm Studio v4 × Fluent AI English Harness (Hybrid Web/PWA/Capacitor App)",
+  "version": "5.0.0",
+  "description": "Anti-Gravity Calm Editorial v5 × Semi-Realistic AI Tutor English Studio (Vite + React + Tailwind + Netlify)",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173",

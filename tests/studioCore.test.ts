@@ -29,6 +29,8 @@ import {
   buildNaturalMeaningChunks,
   generatePronunciationTip,
 } from '../src/utils/englishCoachRules';
+import { SPEED_STEPS, TUTORS } from '../src/constants/studioData';
+import { getBundledTutorPortraits } from '../src/services/tutorPortraitService';
 
 describe('fuzzyMatcher — 축약형, 동음이의어, 3단계 단어 매칭', () => {
   it('축약형("I\'ve")을 풀어서("I have") 말해도 100% 정확(exact)으로 매칭한다', () => {
@@ -207,5 +209,18 @@ describe('WAV 오디오 인코더 & SM-2 간격 반복 알고리즘', () => {
     expect(fail.interval_days).toBe(1);
     expect(fail.repetitions).toBe(0);
     expect(fail.easiness_factor).toBe(1.3);
+  });
+});
+
+describe('Calm Editorial v5 — 반실사 AI 튜터 초상화 & 스튜디오 규격', () => {
+  it('Maya / Liam / Victoria 3인의 초상화 프롬프트, 번들 이미지 경로, 고품질 120x120 SVG 폴백이 모두 구비되어 있다', () => {
+    const bundled = getBundledTutorPortraits();
+    (['maya', 'liam', 'victoria'] as const).forEach((id) => {
+      expect(TUTORS[id].portraitPrompt).toContain('semi-realistic 3D editorial portrait');
+      expect(TUTORS[id].defaultPortraitUrl).toBe(`/tutors/${id}.jpg`);
+      expect(bundled[id]).toBe(`/tutors/${id}.jpg`);
+      expect(TUTORS[id].avatarSvg).toContain('viewBox="0 0 120 120"');
+    });
+    expect(SPEED_STEPS.map((s) => s.value)).toEqual([0.8, 1.0, 1.15]);
   });
 });
